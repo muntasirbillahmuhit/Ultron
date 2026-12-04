@@ -1,0 +1,6 @@
+{
+  "name": "ULTRON",
+  "description": "Bilingual voice-interactive assistant with animated canvas core and procedural spider web backdrop.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
