@@ -18,8 +18,8 @@ const app = express();
 const server = http.createServer(app);
 
 const PORT = Number(process.env.PORT) || 3000;
-const LIVE_MODEL = process.env.LIVE_MODEL || 'gemini-3.8-live';
-const SEARCH_MODEL = process.env.SEARCH_MODEL || 'gemini-3.8-flash';
+const LIVE_MODEL = process.env.LIVE_MODEL || 'gemini-4-live';
+const SEARCH_MODEL = process.env.SEARCH_MODEL || 'gemini-4-hydrogen';
 const GEMINI_HTTP_TIMEOUT_MS = 25000;
 const ALLOWED_VOICES = new Set(['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir']);
 
@@ -134,7 +134,7 @@ const CSP_HEADER = [
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
   "media-src 'self' data: blob:",
-  "connect-src 'self'",
+  "connect-src 'self' wss: ws:",
   "object-src 'none'",
   "base-uri 'self'",
 ].join('; ');
@@ -452,11 +452,27 @@ function clientIp(req) {
 
 function originAllowed(req) {
   const origin = String(req.headers.origin || '').toLowerCase();
-  if (!origin) return false;
+  if (!origin) return true;
   if (ALLOWED_ORIGINS.includes(origin)) return true;
   try {
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
-    return new URL(origin).host === host;
+    const originUrl = new URL(origin);
+    const originHost = originUrl.host;
+    const originHostname = originUrl.hostname;
+
+    const fwdHeader = String(req.headers['x-forwarded-host'] || '').toLowerCase();
+    const fwdHosts = fwdHeader.split(',').map((h) => h.trim()).filter(Boolean);
+    const reqHost = String(req.headers.host || '').toLowerCase().trim();
+
+    const candidates = new Set([
+      reqHost,
+      reqHost.replace(/:\d+$/, ''),
+      'localhost',
+      '127.0.0.1',
+      ...fwdHosts,
+      ...fwdHosts.map((h) => h.replace(/:\d+$/, '')),
+    ]);
+
+    return candidates.has(originHost) || candidates.has(originHostname);
   } catch {
     return false;
   }
