@@ -38,4 +38,4 @@ for (let i = 0; i < scripts.length; i++) {
   }
 }
 
-console.log('Validated server.js and ULTRON.html inline script(s).');
+console.log('Validated server.js and ULTRON.html.');
