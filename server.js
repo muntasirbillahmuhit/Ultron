@@ -187,6 +187,137 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+const chatWindowLog = new Map();
+function chatAllowed(ip) {
+  const now = Date.now();
+  const recent = (chatWindowLog.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 30) {
+    chatWindowLog.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  chatWindowLog.set(ip, recent);
+  return true;
+}
+
+app.post('/api/chat', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ai = getAi();
+  if (!ai) {
+    return res.status(503).json({
+      code: 'NO_API_KEY',
+      error: 'GEMINI_API_KEY is not configured on the server.',
+    });
+  }
+
+  const ip = clientIp(req);
+  if (!chatAllowed(ip)) {
+    return res.status(429).json({
+      code: 'RATE_LIMITED',
+      error: 'Too many chat requests. Please wait a moment and try again.',
+    });
+  }
+
+  const rawText = typeof req.body?.text === 'string' ? req.body.text : '';
+  const text = rawText.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 1500);
+  if (!text) {
+    return res.status(400).json({ error: 'Message text is required.' });
+  }
+
+  const clientId = typeof req.body?.clientId === 'string' && CLIENT_ID_RE.test(req.body.clientId)
+    ? req.body.clientId
+    : null;
+  const memories = clientId ? getMemories(clientId) : [];
+
+  const rawHistory = Array.isArray(req.body?.history) && req.body.history.length
+    ? req.body.history
+    : (clientId ? getHistory(clientId) : []);
+  const history = rawHistory
+    .slice(-10)
+    .filter((h) => h && (h.role === 'user' || h.role === 'model') && typeof h.text === 'string' && h.text.trim())
+    .map((h) => ({
+      role: h.role === 'model' ? 'model' : 'user',
+      parts: [{ text: h.text.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 800) }],
+    }));
+
+  const sysLines = [
+    'You are ULTRON, an intelligent, crisp, concise English AI companion.',
+    'Respond naturally in clear plain text without markdown formatting, asterisks, bullet points, or emojis.',
+    'Keep replies direct and conversational (1 to 4 concise sentences unless more detail is explicitly needed).',
+    `Current date: ${new Date().toISOString().slice(0, 10)}.`,
+  ];
+  if (memories.length) {
+    sysLines.push(`Known user context: ${memories.slice(0, 12).join(' | ')}`);
+  }
+
+  try {
+    const contents = [...history, { role: 'user', parts: [{ text }] }];
+    const attempts = [
+      { model: SEARCH_MODEL, useSearch: true },
+      { model: SEARCH_MODEL, useSearch: false },
+      { model: 'gemini-3.1-flash-lite', useSearch: false },
+    ];
+    let response = null;
+    let lastErr = null;
+    for (const attempt of attempts) {
+      try {
+        const cfg = {
+          systemInstruction: sysLines.join(' '),
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        };
+        if (attempt.useSearch) cfg.tools = [{ googleSearch: {} }];
+        response = await ai.models.generateContent({
+          model: attempt.model,
+          contents,
+          config: cfg,
+        });
+        if (response) break;
+      } catch (err) {
+        lastErr = err;
+        console.warn('/api/chat attempt failed:', attempt.model, 'search=' + attempt.useSearch, err?.status || err?.code || err?.message);
+        const info = classifyGeminiError(err);
+        if (info.code === 'FATAL_API_ERROR' && Number(err?.status) === 400) break;
+      }
+    }
+    if (!response) throw lastErr || new Error('All chat model attempts failed.');
+
+    const rawReply = String(response?.text || '').trim();
+    const reply = rawReply
+      .replace(/[*_`#]+/g, '')
+      .replace(/\s*\r?\n+\s*/g, ' ')
+      .trim() || 'I could not generate a response for that.';
+
+    const chunks = response?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const seen = new Set();
+    const sources = [];
+    for (const ch of chunks) {
+      const uri = ch?.web?.uri;
+      if (!uri || sources.length >= 4) continue;
+      try {
+        const u = new URL(uri);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') continue;
+        if (seen.has(u.href)) continue;
+        seen.add(u.href);
+        sources.push({
+          uri: u.href,
+          title: typeof ch?.web?.title === 'string' && ch.web.title.trim() ? ch.web.title.trim().slice(0, 100) : u.hostname,
+        });
+      } catch {
+        // ignore invalid url
+      }
+    }
+
+    return res.json({ ok: true, reply, sources });
+  } catch (err) {
+    console.error('/api/chat error:', err?.status || err?.code || err?.message);
+    const classified = classifyGeminiError(err);
+    return res.status(classified.fatal ? 500 : 502).json({
+      code: classified.code,
+      error: classified.message,
+    });
+  }
+});
+
 app.get(['/', '/index.html', '/ULTRON.html'], sendUltron);
 
 const MIC_WORKLET = `
@@ -198,7 +329,8 @@ class MicCapture extends AudioWorkletProcessor {
       for (let i = 0; i < ch.length; i++) {
         this.buf[this.n++] = ch[i];
         if (this.n === this.buf.length) {
-          this.port.postMessage(this.buf.slice(0));
+          const copy = this.buf.slice(0);
+          this.port.postMessage(copy, [copy.buffer]);
           this.n = 0;
         }
       }
@@ -218,6 +350,56 @@ app.get('/favicon.ico', (_req, res) => {
   return res.status(204).end();
 });
 
+function resolveClientIdFromReq(req, candidate) {
+  if (typeof candidate === 'string' && CLIENT_ID_RE.test(candidate)) return candidate;
+  const rawCookie = String(req.headers?.cookie || '');
+  const match = rawCookie.match(/(?:^|;\s*)ultron_cid=([0-9a-f-]{36})(?:;|$)/i);
+  if (match && CLIENT_ID_RE.test(match[1])) return match[1];
+  return null;
+}
+
+app.get('/api/history', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const clientId = resolveClientIdFromReq(req, req.query?.clientId);
+  if (!clientId) {
+    return res.json({ ok: true, clientId: null, history: [] });
+  }
+  return res.json({ ok: true, clientId, history: getHistory(clientId) });
+});
+
+app.post('/api/history', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const clientId = resolveClientIdFromReq(req, req.body?.clientId);
+  if (!clientId) {
+    return res.status(400).json({ error: 'Valid clientId is required.' });
+  }
+  const action = String(req.body?.action || 'replace');
+  if (action === 'clear') {
+    setHistory(clientId, []);
+    return res.json({ ok: true, clientId, history: [] });
+  }
+  if (action === 'append' && req.body?.entry) {
+    const clean = sanitizeHistoryList([req.body.entry]);
+    if (clean.length) {
+      setHistory(clientId, [...getHistory(clientId), clean[0]]);
+    }
+    return res.json({ ok: true, clientId, history: getHistory(clientId) });
+  }
+  const nextList = Array.isArray(req.body?.history) ? sanitizeHistoryList(req.body.history) : [];
+  setHistory(clientId, nextList);
+  return res.json({ ok: true, clientId, history: getHistory(clientId) });
+});
+
+app.delete('/api/history', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const clientId = resolveClientIdFromReq(req, req.query?.clientId || req.body?.clientId);
+  if (!clientId) {
+    return res.status(400).json({ error: 'Valid clientId is required.' });
+  }
+  setHistory(clientId, []);
+  return res.json({ ok: true, clientId, history: [] });
+});
+
 app.all('/api/*', (_req, res) => {
   return res.status(404).json({ error: 'API endpoint not found.' });
 });
@@ -233,46 +415,98 @@ app.use((err, _req, res, _next) => {
   }
 });
 
-// Per-client memories. Each browser gets a random clientId (kept in its localStorage), so
-// memories survive reconnects/restarts but are never shared between different visitors.
+// Per-client memories and conversation history persisted to MEMORY_FILE.
+// Each browser keeps a random clientId (in localStorage + cookie), so data
+// survives page refreshes and server restarts without sharing across visitors.
 const MEMORY_FILE = process.env.MEMORY_FILE || path.join(__dirname, 'data', 'memories.json');
 const MAX_CLIENTS = 500;
 const MAX_MEMORIES = 50;
+const MAX_HISTORY = 60;
 const DEFAULT_MEMORIES = ['Prefers concise, direct replies in English'];
 const CLIENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const memoryStore = new Map();
+const historyStore = new Map();
 let persistTimer = null;
+
+function sanitizeHistoryList(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list.slice(-MAX_HISTORY)) {
+    if (!item || (item.role !== 'user' && item.role !== 'model') || typeof item.text !== 'string') continue;
+    const text = item.text.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 800);
+    if (!text) continue;
+    const rawTs = Number(item.ts);
+    const ts = Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : Date.now();
+    out.push({ role: item.role, text, ts });
+  }
+  return out;
+}
 
 try {
   const raw = JSON.parse(fs.readFileSync(MEMORY_FILE, 'utf8'));
-  for (const [id, list] of Object.entries(raw)) {
-    if (CLIENT_ID_RE.test(id) && Array.isArray(list)) {
-      memoryStore.set(id, list.filter((m) => typeof m === 'string').slice(-MAX_MEMORIES));
+  for (const [id, entry] of Object.entries(raw || {})) {
+    if (!CLIENT_ID_RE.test(id)) continue;
+    if (Array.isArray(entry)) {
+      memoryStore.set(id, entry.filter((m) => typeof m === 'string').slice(-MAX_MEMORIES));
+    } else if (entry && typeof entry === 'object') {
+      if (Array.isArray(entry.memories)) {
+        memoryStore.set(id, entry.memories.filter((m) => typeof m === 'string').slice(-MAX_MEMORIES));
+      }
+      if (Array.isArray(entry.history)) {
+        historyStore.set(id, sanitizeHistoryList(entry.history));
+      }
     }
   }
 } catch {
-  // no saved memories yet
+  // no saved memories/history yet
 }
 
-function persistMemories() {
-  clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    try {
-      fs.mkdirSync(path.dirname(MEMORY_FILE), { recursive: true });
-      const tmp = `${MEMORY_FILE}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(memoryStore)), { mode: 0o600 });
-      fs.renameSync(tmp, MEMORY_FILE);
-    } catch (err) {
-      console.error('Could not persist memories:', err?.message || err);
+function writeMemoryFileSync() {
+  try {
+    fs.mkdirSync(path.dirname(MEMORY_FILE), { recursive: true });
+    const allIds = new Set([...memoryStore.keys(), ...historyStore.keys()]);
+    const payload = {};
+    for (const id of allIds) {
+      payload[id] = {
+        memories: memoryStore.get(id) || [...DEFAULT_MEMORIES],
+        history: historyStore.get(id) || [],
+      };
     }
-  }, 500);
+    const tmp = `${MEMORY_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(payload), { mode: 0o600 });
+    fs.renameSync(tmp, MEMORY_FILE);
+  } catch (err) {
+    console.error('Could not persist memory file:', err?.message || err);
+  }
+}
+
+function persistMemories(immediate = false) {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  if (immediate) {
+    writeMemoryFileSync();
+    return;
+  }
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    writeMemoryFileSync();
+  }, 250);
+}
+
+function evictOldestClientIfNeeded() {
+  if (memoryStore.size < MAX_CLIENTS && historyStore.size < MAX_CLIENTS) return;
+  const oldest = memoryStore.keys().next().value || historyStore.keys().next().value;
+  if (oldest) {
+    memoryStore.delete(oldest);
+    historyStore.delete(oldest);
+  }
 }
 
 function getMemories(id) {
   let list = memoryStore.get(id);
   if (!list) {
     list = [...DEFAULT_MEMORIES];
-    if (memoryStore.size >= MAX_CLIENTS) memoryStore.delete(memoryStore.keys().next().value);
+    evictOldestClientIfNeeded();
   } else {
     memoryStore.delete(id); // refresh LRU position
   }
@@ -281,8 +515,25 @@ function getMemories(id) {
 }
 
 function setMemories(id, list) {
+  evictOldestClientIfNeeded();
   memoryStore.set(id, list.slice(-MAX_MEMORIES));
-  persistMemories();
+  persistMemories(false);
+}
+
+function getHistory(id) {
+  if (!id) return [];
+  const list = historyStore.get(id);
+  if (!list) return [];
+  historyStore.delete(id); // refresh LRU position
+  historyStore.set(id, list);
+  return list;
+}
+
+function setHistory(id, list) {
+  if (!id) return;
+  evictOldestClientIfNeeded();
+  historyStore.set(id, sanitizeHistoryList(list));
+  persistMemories(false);
 }
 
 const LIVE_TOOLS = [
@@ -766,12 +1017,26 @@ wss.on('connection', (clientWs, req) => {
     const resumeHandle = saved && Date.now() - saved.at < RESUME_TTL_MS ? saved.handle : null;
     if (!resume) resumeHandles.delete(clientId);
     // A resumed session already holds the conversation, so only inject history for fresh sessions.
-    const systemInstruction = buildSystemInstruction(resumeHandle ? null : context);
+    const effectiveContext = Array.isArray(context) && context.length ? context : getHistory(clientId).slice(-8);
+    const systemInstruction = buildSystemInstruction(resumeHandle ? null : effectiveContext);
     let retryFresh = false;
     const early = [];
 
     try {
       let currentSession = null;
+      let audioSeq = 0;
+      let turnId = 1;
+      let audioChunksInTurn = 0;
+
+      const normalizeBase64 = (raw) => {
+        if (!raw) return '';
+        if (typeof raw === 'string') return raw;
+        if (Buffer.isBuffer(raw) || raw instanceof Uint8Array) {
+          return Buffer.from(raw).toString('base64');
+        }
+        return '';
+      };
+
       const handleLiveMessage = (message) => {
         if (closed || liveSession !== currentSession) return;
 
@@ -784,15 +1049,47 @@ wss.on('connection', (clientWs, req) => {
           sendToClient({ type: 'output_transcript', text: content.outputTranscription.text });
         }
         if (content?.interrupted) {
-          sendToClient({ type: 'interrupted' });
+          const interruptedTurn = turnId++;
+          audioChunksInTurn = 0;
+          sendToClient({ type: 'interrupted', turnId: interruptedTurn });
         }
+
+        let forwardedPartAudio = false;
         for (const part of content?.modelTurn?.parts ?? []) {
           if (part?.inlineData?.data) {
-            sendToClient({ type: 'audio', audio: part.inlineData.data });
+            const audioB64 = normalizeBase64(part.inlineData.data);
+            if (audioB64) {
+              forwardedPartAudio = true;
+              audioChunksInTurn++;
+              sendToClient({
+                type: 'audio',
+                audio: audioB64,
+                mimeType: part.inlineData.mimeType || 'audio/pcm;rate=24000',
+                seq: ++audioSeq,
+                turnId,
+              });
+            }
           }
         }
+        if (!forwardedPartAudio && message?.data) {
+          const audioB64 = normalizeBase64(message.data);
+          if (audioB64) {
+            audioChunksInTurn++;
+            sendToClient({
+              type: 'audio',
+              audio: audioB64,
+              mimeType: 'audio/pcm;rate=24000',
+              seq: ++audioSeq,
+              turnId,
+            });
+          }
+        }
+
         if (content?.turnComplete) {
-          sendToClient({ type: 'turn_complete' });
+          const completedTurn = turnId++;
+          const count = audioChunksInTurn;
+          audioChunksInTurn = 0;
+          sendToClient({ type: 'turn_complete', turnId: completedTurn, audioChunksInTurn: count });
         }
         if (message?.toolCall?.functionCalls?.length) {
           for (const call of message.toolCall.functionCalls) {
@@ -872,6 +1169,21 @@ wss.on('connection', (clientWs, req) => {
       liveSession = currentSession;
       sendToClient({ type: 'status', status: 'ready', model: LIVE_MODEL, voice: voiceName });
       for (const m of early.splice(0)) handleLiveMessage(m);
+      if (!resume && !resumeHandle) {
+        try {
+          currentSession.sendClientContent({
+            turns: [
+              {
+                role: 'user',
+                parts: [{ text: 'Greet the user aloud briefly as ULTRON in one short natural English sentence and ask how you can help.' }],
+              },
+            ],
+            turnComplete: true,
+          });
+        } catch (greetErr) {
+          console.warn('Greeting prompt skipped:', greetErr?.message || greetErr);
+        }
+      }
     } catch (err) {
       if (resumeHandle && !retried) {
         // Stale/invalid resumption handle: drop it and start a fresh session instead.
@@ -931,13 +1243,31 @@ wss.on('connection', (clientWs, req) => {
     if (msg.type === 'audio' && typeof msg.audio === 'string' && msg.audio.length > 0 && liveSession) {
       const nowMs = Date.now();
       if (nowMs - audioWindowStart > 1000) { audioWindowStart = nowMs; audioWindowCount = 0; }
-      if (++audioWindowCount > 60) return;
+      if (++audioWindowCount > 120) return;
       try {
         liveSession.sendRealtimeInput({
           audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
         });
       } catch (err) {
         console.error('sendRealtimeInput error:', err?.message || err);
+      }
+      return;
+    }
+
+    if (msg.type === 'text' && typeof msg.text === 'string' && liveSession) {
+      const cleanText = msg.text.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 1500);
+      if (!cleanText) return;
+      try {
+        if (typeof liveSession.sendClientContent === 'function') {
+          liveSession.sendClientContent({
+            turns: [{ role: 'user', parts: [{ text: cleanText }] }],
+            turnComplete: true,
+          });
+        } else {
+          liveSession.sendRealtimeInput({ text: cleanText });
+        }
+      } catch (err) {
+        console.error('send text live turn error:', err?.message || err);
       }
       return;
     }
@@ -991,6 +1321,13 @@ wss.on('connection', (clientWs, req) => {
     closeLiveSession();
   });
 });
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    if (persistTimer) writeMemoryFileSync();
+    process.exit(0);
+  });
+}
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`ULTRON Live listening on http://0.0.0.0:${PORT}`);

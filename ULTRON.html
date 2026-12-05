@@ -7,6 +7,7 @@
 <meta property="og:title" content="ULTRON">
 <meta property="og:description" content="Real-time Live Voice AI companion with animated canvas core and procedural spider web backdrop.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23060608'/%3E%3Cpath d='M16 3.5L26.5 8.5L25 20.5L16 28.5L7 20.5L5.5 8.5Z' fill='%2312070b' stroke='%23ff2a3d' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7.5 11.2L14.2 14.3L12.6 15.7L8.2 13.7Z' fill='%23ffffff'/%3E%3Cpath d='M24.5 11.2L17.8 14.3L19.4 15.7L23.8 13.7Z' fill='%23ffffff'/%3E%3Cpolygon points='9.2,14.8 13.8,16.5 12.6,17.8 9.6,16.4' fill='%23ff2a3d'/%3E%3Cpolygon points='22.8,14.8 18.2,16.5 19.4,17.8 22.4,16.4' fill='%23ff2a3d'/%3E%3Cpath d='M12.5 21V24.2M16 19.2V25.5M19.5 21V24.2' stroke='%23ff6b78' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -34,6 +35,8 @@ body{
   font:400 15px/1.55 var(--font);
   overflow-x:hidden;
   overflow-y:auto;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
   -webkit-tap-highlight-color:transparent;
 }
 button:focus-visible,select:focus-visible,input:focus-visible{
@@ -56,29 +59,41 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .topbar{
   width:100%;
   max-width:760px;
-  display:flex;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
   align-items:center;
-  justify-content:space-between;
   min-height:44px;
   position:relative;
-  gap:12px;
+  gap:10px;
+  flex:none;
 }
 .top-left,.top-right{
   display:flex;
   align-items:center;
-  gap:10px;
   min-width:0;
 }
+.top-right{justify-content:flex-end}
 .conn-status{
-  display:inline-flex;
+  width:100%;
+  max-width:580px;
+  display:flex;
   align-items:center;
-  gap:7px;
+  justify-content:center;
+  gap:8px;
+  margin-top:10px;
+  margin-bottom:4px;
+  padding:2px 12px;
+  min-height:22px;
   font-size:12px;
+  line-height:1.35;
+  letter-spacing:.04em;
   color:var(--mute);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  max-width:190px;
+  text-align:center;
+  flex:none;
+}
+.conn-status span#connTxt{
+  min-width:0;
+  overflow-wrap:anywhere;
 }
 .conn-dot{
   width:7px;
@@ -88,7 +103,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   background:var(--mute);
   transition:.25s;
 }
-.conn-status.ready .conn-dot,.conn-status.standby .conn-dot{background:rgba(255,255,255,.38)}
+.conn-status.standby{display:none}
+.conn-status.ready .conn-dot{background:rgba(255,255,255,.38)}
 .conn-status.live .conn-dot{background:var(--ok);box-shadow:0 0 9px rgba(34,197,94,.75)}
 .conn-status.live{color:#d8f5e3}
 .conn-status.connecting .conn-dot{background:var(--warn);box-shadow:0 0 9px rgba(245,158,11,.7);animation:blink 1s infinite}
@@ -97,17 +113,47 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .conn-status.error{color:#fecaca}
 
 .brand{
-  position:absolute;
-  left:50%;
-  transform:translateX(-50%);
-  font-weight:700;
-  letter-spacing:.42em;
-  color:var(--red);
-  text-shadow:0 0 18px var(--glow);
-  font-size:13px;
-  padding-left:.42em;
+  justify-self:center;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
   pointer-events:none;
   white-space:nowrap;
+  min-width:0;
+}
+.brand-mark{
+  width:26px;
+  height:26px;
+  flex:none;
+  filter:drop-shadow(0 0 8px rgba(255,42,61,.55));
+}
+.brand-word{
+  font-weight:700;
+  letter-spacing:.3em;
+  font-size:18px;
+  line-height:1;
+  background:linear-gradient(180deg,#ffffff 0%,#ffd8dc 58%,#ff4d5e 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-shadow:0 0 18px rgba(255,42,61,.28);
+}
+.brand-group{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  min-width:0;
+  gap:1px;
+}
+.brand-greeting{
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--mute);
+  opacity:.88;
+  line-height:1;
 }
 .icon-btn{
   width:42px;
@@ -127,76 +173,257 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .icon-btn:active{transform:scale(.96)}
 .icon-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-.sheet,.hist-sheet{
+.sheet{
   position:absolute;
   top:calc(64px + env(safe-area-inset-top,0));
-  width:min(320px,calc(100vw - 32px));
+  left:18px;
+  width:min(380px,calc(100vw - 32px));
   max-height:calc(100dvh - 104px);
   overflow-y:auto;
-  background:var(--glass2);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:13px 14px;
-  backdrop-filter:blur(22px);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
+  background:linear-gradient(180deg,rgba(18,16,22,.96) 0%,rgba(10,10,14,.97) 100%);
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:20px;
+  padding:15px 16px 16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter:blur(24px);
   z-index:25;
   display:none;
   animation:in .2s ease;
-  font-size:12.5px;
-  line-height:1.4;
+  font-size:13px;
+  line-height:1.45;
 }
-.sheet{left:18px}
-.hist-sheet{right:18px;width:min(360px,calc(100vw - 32px))}
-.sheet.on,.hist-sheet.on{display:block}
+.sheet::-webkit-scrollbar,.hist-list::-webkit-scrollbar,.heard::-webkit-scrollbar,.panel::-webkit-scrollbar,.chat-input::-webkit-scrollbar{width:5px;height:5px}
+.sheet::-webkit-scrollbar-track,.hist-list::-webkit-scrollbar-track,.heard::-webkit-scrollbar-track,.panel::-webkit-scrollbar-track,.chat-input::-webkit-scrollbar-track{background:transparent}
+.sheet::-webkit-scrollbar-thumb,.hist-list::-webkit-scrollbar-thumb,.heard::-webkit-scrollbar-thumb,.panel::-webkit-scrollbar-thumb,.chat-input::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+.sheet::-webkit-scrollbar-thumb:hover,.hist-list::-webkit-scrollbar-thumb:hover,.heard::-webkit-scrollbar-thumb:hover,.panel::-webkit-scrollbar-thumb:hover,.chat-input::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.28)}
+.sheet.on{display:block}
 .sheet-head{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding-bottom:8px;
-  margin-bottom:8px;
+  padding-bottom:11px;
+  margin-bottom:12px;
   border-bottom:1px solid var(--line);
 }
-.sheet-head h4{margin:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.sheet-tabs{
+  display:inline-flex;
+  align-items:center;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:3px;
+  gap:3px;
+}
+.sheet-tab{
+  background:none;
+  border:0;
+  color:var(--mute);
+  border-radius:8px;
+  padding:6px 12px;
+  min-height:32px;
+  font:500 12px/1 var(--font);
+  letter-spacing:.03em;
+  cursor:pointer;
+  transition:.18s;
+  white-space:nowrap;
+}
+.sheet-tab:hover{color:var(--text)}
+.sheet-tab.on{background:var(--red);color:#fff;box-shadow:0 0 14px rgba(255,42,61,.32)}
+.sheet-pane{display:none}
+.sheet-pane.on{display:block}
+.hist-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.hist-bar span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:500}
 .sheet-actions{display:flex;align-items:center;gap:6px}
 .mini-btn{
-  background:var(--glass);
+  background:rgba(255,255,255,.05);
   border:1px solid var(--line);
   color:var(--text);
-  border-radius:8px;
-  padding:4px 9px;
-  min-height:30px;
-  font:500 11.5px/1 var(--font);
+  border-radius:9px;
+  padding:5px 11px;
+  min-height:32px;
+  font:500 12px/1 var(--font);
   cursor:pointer;
   transition:.18s;
 }
 .mini-btn:hover{border-color:var(--red);color:var(--red)}
 .mini-btn.danger{color:#fca5a5}
 
-.sheet h4{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:500;margin:0 0 6px}
-.sheet .blk+.blk{margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
-.sheet input[type=range]{width:100%;accent-color:#ff2a3d;height:20px;display:block;margin:0;cursor:pointer}
-.sheet select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--text);font:inherit;font-size:12.5px;min-height:36px}
-.sheet option{background:#131318}
-.seg{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
-.seg button{flex:1;background:none;border:0;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--mute);font:inherit;font-size:12px;min-height:32px}
-.seg button.on{background:var(--red);color:#fff}
-.rowh{display:flex;justify-content:space-between;align-items:center;margin:7px 0 3px;font-size:10.5px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
-.rowh b{color:var(--red);font-weight:500;font-variant-numeric:tabular-nums}
-.row2{display:flex;align-items:center;gap:8px;font-size:12px;min-height:32px}
-.tg{width:38px;height:22px;border-radius:99px;background:#26262d;border:0;position:relative;cursor:pointer;flex:none;transition:.25s}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.25s}
-.tg.on{background:var(--red);box-shadow:0 0 12px var(--glow)}.tg.on::after{left:19px}
-.pvb{margin-left:auto;background:var(--glass);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;min-height:32px}
-.pvb.on{border-color:var(--red);color:var(--red);box-shadow:0 0 12px var(--glow)}
-.meter{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin:5px 0 2px;overflow:hidden}
-.mfill{height:100%;width:0%;background:rgba(255,255,255,.3);border-radius:99px;transition:width .06s linear,background .1s}
+.set-sec+.set-sec{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.set-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:9px;
+}
+.set-head h4{
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--mute);
+  font-weight:600;
+  margin:0;
+}
+.set-sub{font-size:11px;color:rgba(255,255,255,.42)}
+
+.voice-grid{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:6px;
+}
+.voice-chip{
+  grid-column:span 2;
+  background:rgba(255,255,255,.035);
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:8px 9px;
+  text-align:left;
+  cursor:pointer;
+  color:var(--text);
+  font-family:var(--font);
+  transition:border-color .18s,background .18s,box-shadow .18s;
+  min-height:48px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  user-select:none;
+}
+.voice-chip:nth-child(4),.voice-chip:nth-child(5){grid-column:span 3}
+.voice-chip b{font-size:12.5px;font-weight:600;line-height:1.15}
+.voice-chip small{font-size:10.5px;color:var(--mute);line-height:1.1}
+.voice-chip:hover{border-color:rgba(255,42,61,.55)}
+.voice-chip.on{
+  background:linear-gradient(145deg,rgba(255,42,61,.2),rgba(179,0,27,.14));
+  border-color:var(--red);
+  box-shadow:0 0 14px rgba(255,42,61,.2);
+}
+.voice-chip.on small{color:#ffd0d5}
+
+.seg{display:flex;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--mute);font:500 12px/1 var(--font);min-height:32px;transition:.16s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--red);color:#fff;box-shadow:0 0 12px rgba(255,42,61,.25)}
+
+.slider-grp{margin-top:10px}
+.rowh{display:flex;justify-content:space-between;align-items:center;margin:0 0 5px;font-size:12px;color:rgba(255,255,255,.82)}
+.rowh b{color:#ff6b78;font-weight:600;font-variant-numeric:tabular-nums;font-size:12px}
+.sheet input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  height:5px;
+  border-radius:99px;
+  background:rgba(255,255,255,.12);
+  outline:none;
+  cursor:pointer;
+  margin:4px 0 2px;
+}
+.sheet input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#fff;
+  border:2px solid var(--red);
+  box-shadow:0 0 10px var(--glow);
+  cursor:pointer;
+}
+.sheet input[type=range]::-moz-range-thumb{
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#fff;
+  border:2px solid var(--red);
+  box-shadow:0 0 10px var(--glow);
+  cursor:pointer;
+}
+
+.meter-card{
+  margin-top:10px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.meter-wrap{flex:1;min-width:0}
+.meter{position:relative;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.mfill{height:100%;width:0%;background:rgba(255,255,255,.35);border-radius:99px;transition:width .06s linear,background .1s}
 .mthr{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
+.pvb{
+  flex:none;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:9px;
+  padding:6px 11px;
+  cursor:pointer;
+  font:500 12px/1 var(--font);
+  min-height:32px;
+  transition:.18s;
+}
+.pvb:hover{border-color:var(--red);color:var(--red)}
+.pvb.on{background:rgba(255,42,61,.16);border-color:var(--red);color:#ff8a96;box-shadow:0 0 12px rgba(255,42,61,.25)}
+
+.set-list{display:flex;flex-direction:column;gap:8px}
+.set-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+}
+.set-copy{min-width:0}
+.set-copy strong{display:block;font-size:12.5px;font-weight:500;color:var(--text);line-height:1.25}
+.set-copy small{display:block;font-size:11px;color:var(--mute);line-height:1.25;margin-top:2px}
+.tg{width:40px;height:22px;border-radius:99px;background:#26262f;border:1px solid rgba(255,255,255,.08);position:relative;cursor:pointer;flex:none;transition:.22s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.22s}
+.tg.on{background:var(--red);border-color:var(--red);box-shadow:0 0 12px var(--glow)}.tg.on::after{left:20px}
+.tg:disabled{opacity:.4;cursor:not-allowed}
+
+.set-foot{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+  display:flex;
+  justify-content:flex-end;
+}
+.link-reset{
+  background:none;
+  border:0;
+  color:var(--mute);
+  font:500 11.5px/1 var(--font);
+  cursor:pointer;
+  padding:6px 4px;
+  transition:color .16s;
+}
+.link-reset:hover{color:var(--red)}
 
 .hist-list{
   display:flex;
   flex-direction:column;
   max-height:54dvh;
   overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
 }
 .hist-empty{
   color:var(--mute);
@@ -275,6 +502,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .dot.thinking{background:var(--red);box-shadow:0 0 13px var(--glow);animation:blink .55s infinite}
 .dot.speaking{background:#ff6b78;box-shadow:0 0 14px var(--glow)}
 .dot.muted{background:var(--warn);box-shadow:0 0 8px rgba(245,158,11,.55)}
+.dot.error{background:var(--red);box-shadow:0 0 12px var(--glow)}
 @keyframes blink{50%{opacity:.3}}
 
 .state-bars{
@@ -312,6 +540,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .state.listening{color:#4ade80}
 .state.muted,.state.connecting{color:#fbbf24}
 .state.speaking{color:#ff7b86}
+.state.error{color:#ff4d5e}
 
 .heard{
   margin-top:8px;
@@ -319,6 +548,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   min-height:24px;
   max-height:74px;
   overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
   text-align:center;
   font-size:14px;
   max-width:520px;
@@ -328,6 +560,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .heard b{color:var(--text);font-weight:500}
 .heard .u-line{color:#b6b6c2;font-size:13px;margin-bottom:2px}
 .heard .a-line{color:var(--text)}
+.type-caret{
+  display:inline-block;
+  width:2px;
+  height:1em;
+  margin-left:2px;
+  vertical-align:-0.14em;
+  background:var(--red);
+  box-shadow:0 0 8px var(--glow);
+  animation:caretBlink .75s steps(1,end) infinite;
+}
+@keyframes caretBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
 
 .tm{
   display:none;
@@ -382,6 +625,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   backdrop-filter:blur(16px);
   max-height:24vh;
   overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
   animation:in .3s ease;
 }
 .panel:empty{display:none}
@@ -423,59 +669,150 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 }
 .err-actions .retry-btn{background:var(--red);border-color:var(--red)}
 
-.controls{
+.chatbar{
   width:100%;
   max-width:580px;
   display:flex;
-  flex-wrap:nowrap;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
+  align-items:flex-end;
+  gap:7px;
   margin-top:10px;
-  padding:8px;
-  border-radius:18px;
-  background:rgba(255,255,255,.03);
-  border:1px solid var(--line);
-  backdrop-filter:blur(16px);
+  padding:7px 8px;
+  border-radius:19px;
+  background:linear-gradient(180deg,rgba(22,20,28,.88) 0%,rgba(11,11,16,.94) 100%);
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 12px 32px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter:blur(18px);
+  transition:border-color .2s,box-shadow .2s;
 }
-.controls .ctrl{flex:1 1 0;min-width:0}
-.ctrl{
-  height:46px;
-  padding:0 16px;
-  border-radius:14px;
-  background:var(--glass);
-  border:1px solid var(--line);
+.chatbar:hover{border-color:rgba(255,255,255,.16)}
+.chatbar.live{border-color:rgba(255,42,61,.28)}
+.chatbar.dictating{
+  border-color:rgba(34,197,94,.58);
+  box-shadow:0 14px 34px rgba(0,0,0,.52),0 0 22px rgba(34,197,94,.16),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.chatbar:focus-within{
+  border-color:rgba(255,42,61,.58);
+  box-shadow:0 14px 34px rgba(0,0,0,.52),0 0 22px rgba(255,42,61,.16),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.chatbar.dictating:focus-within{
+  border-color:rgba(34,197,94,.68);
+  box-shadow:0 14px 34px rgba(0,0,0,.52),0 0 24px rgba(34,197,94,.2),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.chat-sep{
+  width:1px;
+  height:22px;
+  background:rgba(255,255,255,.1);
+  margin:0 1px 9px;
+  flex:none;
+}
+.chat-btn{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.045);
   color:var(--text);
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  gap:8px;
-  font:500 13px/1 var(--font);
   cursor:pointer;
-  backdrop-filter:blur(16px);
-  transition:border-color .2s,color .2s,box-shadow .2s,transform .15s;
-  white-space:nowrap;
+  flex:none;
+  transition:border-color .18s,color .18s,background .18s,box-shadow .18s,transform .14s;
 }
-.ctrl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ctrl:hover:not(:disabled){border-color:var(--red);color:var(--red);box-shadow:0 0 16px rgba(255,42,61,.2)}
-.ctrl:active:not(:disabled){transform:scale(.97)}
-.ctrl:disabled{opacity:.42;cursor:not-allowed}
-.ctrl.primary{background:linear-gradient(135deg,rgba(255,42,61,.28),rgba(179,0,27,.22));border-color:rgba(255,42,61,.55);color:#fff}
-.ctrl.primary.active{background:linear-gradient(135deg,#ff2a3d,#b3001b);border-color:var(--red);box-shadow:0 0 22px var(--glow)}
-.ctrl.muted{border-color:rgba(245,158,11,.6);color:#fbbf24;background:rgba(245,158,11,.12)}
+.chat-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.chat-btn:hover:not(:disabled){border-color:rgba(255,42,61,.65);background:rgba(255,42,61,.08);color:#ff6b78}
+.chat-btn:active:not(:disabled){transform:scale(.95)}
+.chat-btn:disabled{opacity:.38;cursor:not-allowed}
+.chat-btn.live-on{
+  background:rgba(255,42,61,.16);
+  border-color:rgba(255,42,61,.62);
+  color:#ff6b78;
+  box-shadow:0 0 14px rgba(255,42,61,.22);
+}
+.chat-btn.dictating{
+  background:rgba(34,197,94,.18);
+  border-color:rgba(34,197,94,.7);
+  color:#4ade80;
+  box-shadow:0 0 14px rgba(34,197,94,.28);
+  animation:dictPulse 1.35s ease-in-out infinite;
+}
+.chat-btn.dictating:hover:not(:disabled){
+  border-color:#4ade80;
+  background:rgba(34,197,94,.24);
+  color:#86efac;
+}
+@keyframes dictPulse{
+  0%,100%{box-shadow:0 0 10px rgba(34,197,94,.22)}
+  50%{box-shadow:0 0 18px rgba(34,197,94,.46)}
+}
+.chat-btn.muted{
+  background:rgba(245,158,11,.14);
+  border-color:rgba(245,158,11,.6);
+  color:#fbbf24;
+}
+.chat-input{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:40px;
+  max-height:124px;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font:400 14.5px/1.4 var(--font);
+  padding:9px 6px;
+  margin:0;
+  resize:none;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
+}
+.chat-input::placeholder{color:var(--mute)}
+.chat-input:focus{outline:none}
+.chat-send{
+  position:relative;
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  border:1px solid rgba(255,42,61,.6);
+  background:linear-gradient(135deg,#ff2a3d,#b3001b);
+  color:#fff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex:none;
+  box-shadow:0 0 14px rgba(255,42,61,.26);
+  transition:opacity .18s,transform .14s,box-shadow .18s,filter .18s;
+}
+.chat-send svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s}
+.chat-send:hover:not(:disabled){box-shadow:0 0 20px var(--glow);filter:brightness(1.06)}
+.chat-send:hover:not(:disabled) svg{transform:translate(1px,-1px)}
+.chat-send:active:not(:disabled){transform:scale(.95)}
+.chat-send:disabled{opacity:.34;cursor:not-allowed;box-shadow:none}
+.chat-send.sending{opacity:.85}
+.chat-send.sending svg{display:none}
+.chat-send.sending::after{
+  content:"";
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  border:2px solid rgba(255,255,255,.28);
+  border-top-color:#fff;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
 .hint{color:var(--mute);font-size:12px;text-align:center;max-width:540px;margin-top:8px;min-height:18px}
+.brand,.icon-btn,.sheet-tab,.mini-btn,.seg button,.pvb,.tg,.link-reset,.core,.state-row,.confirm-btns button,.err-actions button,.chat-btn,.chat-send{user-select:none}
 
 @media (max-width:560px){
   .app{padding:calc(12px + env(safe-area-inset-top,0)) 12px calc(14px + env(safe-area-inset-bottom,0))}
-  .conn-status{max-width:130px;font-size:11.5px}
-}
-@media (max-width:400px){
-  #connTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-}
-@media (max-width:560px){
+  .topbar{grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+  .conn-status{margin-top:8px;margin-bottom:2px;font-size:11.5px;min-height:20px}
   .icon-btn{width:44px;height:44px}
-  .brand{font-size:12px;letter-spacing:.34em}
-  .sheet,.hist-sheet{
+  .brand{gap:8px}
+  .brand-mark{width:22px;height:22px}
+  .brand-word{font-size:15.5px;letter-spacing:.26em}
+  .sheet{
     position:fixed;
     left:12px;
     right:12px;
@@ -489,9 +826,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   .confirm-box,.err-box{flex-direction:column;align-items:stretch}
   .confirm-btns,.err-actions{justify-content:flex-end}
   .confirm-btns button,.err-actions button{min-height:42px}
-  .controls{gap:6px;padding:6px}
-  .ctrl{min-height:46px;padding:0 8px;gap:6px;font-size:12px}
-  .ctrl svg{width:16px;height:16px}
+  .chatbar{gap:6px;padding:6px 7px;border-radius:18px}
+  .chat-sep{margin:0 0 10px}
+  .chat-btn,.chat-send{width:42px;height:42px}
+  .chat-input{font-size:16px;min-height:42px;padding:9px 5px}
 }
 @media (max-height:660px){
   .core{width:clamp(132px,26vh,200px)}
@@ -500,6 +838,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  .type-caret{display:none}
 }
 </style>
 </head>
@@ -509,91 +848,138 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 <div class="app">
   <div class="topbar">
     <div class="top-left">
-      <button type="button" class="icon-btn" id="gear" aria-label="Live Voice Settings" title="Live Voice Settings">
+      <button type="button" class="icon-btn" id="gear" aria-label="Settings and History" title="Settings &amp; History">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
-      <div class="conn-status standby" id="connWrap" aria-live="polite">
-        <span class="conn-dot" id="connDot"></span>
-        <span id="connTxt">Standby</span>
+    </div>
+    <div class="brand" aria-label="ULTRON">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="uCrestRim" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="48%" stop-color="#ff9ea8"/>
+            <stop offset="100%" stop-color="#ff2a3d"/>
+          </linearGradient>
+          <linearGradient id="uCrestFill" x1="16" y1="4" x2="16" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1b090e"/>
+            <stop offset="100%" stop-color="#090507"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 3.4L26.2 8.2L24.7 20.6L16 28.6L7.3 20.6L5.8 8.2L12.1 5.2L16 7.4L19.9 5.2Z" fill="url(#uCrestFill)" stroke="url(#uCrestRim)" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M7.8 11L14.4 14.1L12.7 15.6L8.4 13.6Z" fill="#f7f7fa"/>
+        <path d="M24.2 11L17.6 14.1L19.3 15.6L23.6 13.6Z" fill="#f7f7fa"/>
+        <polygon points="9.1,14.6 13.9,16.4 12.6,17.8 9.6,16.3" fill="#ff2a3d"/>
+        <polygon points="22.9,14.6 18.1,16.4 19.4,17.8 22.4,16.3" fill="#ff2a3d"/>
+        <path d="M12.4 20.6V23.9M16 18.9V25.3M19.6 20.6V23.9" stroke="#ff6b78" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-group">
+        <span class="brand-word">ULTRON</span>
+        <span class="brand-greeting" id="greetingEl">Good day, Commander</span>
       </div>
     </div>
-    <div class="brand">ULTRON</div>
-    <div class="top-right">
-      <button type="button" class="icon-btn" id="histBtn" aria-label="Conversation History" title="Conversation History">
-        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-      </button>
-    </div>
+    <div class="top-right"></div>
   </div>
 
-  <!-- Conversation History Drawer -->
-  <div class="hist-sheet" id="histSheet" aria-label="Conversation History">
+  <div class="conn-status standby" id="connWrap" aria-live="polite">
+    <span class="conn-dot" id="connDot"></span>
+    <span id="connTxt"></span>
+  </div>
+
+  <!-- Unified Settings & Conversation History Drawer -->
+  <div class="sheet" id="sheet" aria-label="Settings and Conversation History">
     <div class="sheet-head">
-      <h4>Conversation History <span id="histCount" style="color:var(--red)"></span></h4>
-      <div class="sheet-actions">
-        <button type="button" class="mini-btn" id="copyHistBtn">Copy</button>
-        <button type="button" class="mini-btn danger" id="clearHistBtn">Clear</button>
+      <div class="sheet-tabs" role="tablist">
+        <button type="button" class="sheet-tab on" id="tabSettingsBtn" role="tab" aria-selected="true" aria-controls="tabSettings">Settings</button>
+        <button type="button" class="sheet-tab" id="tabHistoryBtn" role="tab" aria-selected="false" aria-controls="tabHistory">History <span id="histCount"></span></button>
       </div>
-    </div>
-    <div class="hist-list" id="histList">
-      <div class="hist-empty">No conversation turns yet. Start Live Mode and speak to begin.</div>
-    </div>
-  </div>
-
-  <!-- Voice & Audio Settings Sheet -->
-  <div class="sheet" id="sheet">
-    <div class="sheet-head">
-      <h4>Live Voice Settings</h4>
       <div class="sheet-actions">
         <button type="button" class="mini-btn" id="closeSheetBtn">Done</button>
       </div>
     </div>
-    <div class="blk">
-      <h4>Speech Output</h4>
-      <select id="ttsMode">
-        <option value="webspeech" selected>Web Speech API (Browser TTS)</option>
-        <option value="native">Gemini Native Audio</option>
-      </select>
-    </div>
-    <div class="blk" id="wsVoiceBlk">
-      <h4>Browser Voice</h4>
-      <select id="wsVoice"><option value="">System Default (English)</option></select>
-      <div class="rowh"><span>Speech Rate</span><b id="wsRateV">1.0×</b></div>
-      <input type="range" id="wsRate" min=".8" max="1.4" step=".05" value="1">
-    </div>
-    <div class="blk" id="liveVoiceBlk" style="display:none">
-      <h4>Live Voice</h4>
-      <select id="vs">
-        <option value="Zephyr" selected>Zephyr (Default)</option>
-        <option value="Charon">Charon</option>
-        <option value="Fenrir">Fenrir</option>
-        <option value="Puck">Puck</option>
-        <option value="Kore">Kore</option>
-      </select>
-    </div>
-    <div class="blk">
-      <h4>Audio Input</h4>
-      <div class="seg" id="apre">
-        <button type="button" data-s="1.4" data-t=".006">Quiet</button>
-        <button type="button" class="on" data-s="1" data-t=".012">Balanced</button>
-        <button type="button" data-s=".8" data-t=".026">Noisy</button>
+    <div class="sheet-pane on" id="tabSettings" role="tabpanel" aria-labelledby="tabSettingsBtn">
+      <div class="set-sec" id="liveVoiceBlk">
+        <div class="set-head">
+          <h4>Voice Persona</h4>
+          <span class="set-sub">24 kHz Live PCM</span>
+        </div>
+        <div class="voice-grid" id="voiceGrid" role="radiogroup" aria-label="Live Voice">
+          <button type="button" class="voice-chip on" data-voice="Zephyr" aria-checked="true"><b>Zephyr</b><small>Bright</small></button>
+          <button type="button" class="voice-chip" data-voice="Charon" aria-checked="false"><b>Charon</b><small>Calm</small></button>
+          <button type="button" class="voice-chip" data-voice="Fenrir" aria-checked="false"><b>Fenrir</b><small>Deep</small></button>
+          <button type="button" class="voice-chip" data-voice="Puck" aria-checked="false"><b>Puck</b><small>Upbeat</small></button>
+          <button type="button" class="voice-chip" data-voice="Kore" aria-checked="false"><b>Kore</b><small>Clear</small></button>
+        </div>
       </div>
-      <div class="rowh"><span>Mic Gain</span><b id="msv">1.0×</b></div>
-      <input type="range" id="ms" min=".5" max="2.5" step=".1" value="1">
-      <div class="rowh"><span>Noise Gate</span><b id="ntv">0.012</b></div>
-      <input type="range" id="nt" min=".004" max=".08" step=".002" value=".012">
-      <div class="meter"><div class="mfill" id="mfill"></div><div class="mthr" id="mthr" style="left:10%"></div></div>
-      <div class="row2" style="margin-top:8px">
-        <button type="button" class="tg on" id="nf" aria-label="Echo and Noise Filter" aria-pressed="true"></button>
-        <span>Echo &amp; Noise Filter</span>
-        <button type="button" class="pvb" id="micb">Test Mic</button>
+
+      <div class="set-sec">
+        <div class="set-head">
+          <h4>Microphone</h4>
+          <span class="set-sub">Environment &amp; Gate</span>
+        </div>
+        <div class="seg" id="apre">
+          <button type="button" data-s="1.4" data-t=".006">Quiet</button>
+          <button type="button" class="on" data-s="1" data-t=".012">Balanced</button>
+          <button type="button" data-s=".8" data-t=".026">Noisy</button>
+        </div>
+        <div class="slider-grp">
+          <div class="rowh"><span>Mic Gain</span><b id="msv">1.0×</b></div>
+          <input type="range" id="ms" min=".5" max="2.5" step=".1" value="1">
+        </div>
+        <div class="slider-grp">
+          <div class="rowh"><span>Noise Gate</span><b id="ntv">0.012</b></div>
+          <input type="range" id="nt" min=".004" max=".08" step=".002" value=".012">
+        </div>
+        <div class="meter-card">
+          <div class="meter-wrap">
+            <div class="meter"><div class="mfill" id="mfill"></div><div class="mthr" id="mthr" style="left:10%"></div></div>
+          </div>
+          <button type="button" class="pvb" id="micb">Test Mic</button>
+        </div>
       </div>
-      <div class="row2" style="margin-top:8px">
-        <button type="button" class="tg on" id="sc" aria-label="Activation Sound Cues" aria-pressed="true"></button>
-        <span>Activation Sound Cues</span>
+
+      <div class="set-sec">
+        <div class="set-head">
+          <h4>Preferences</h4>
+        </div>
+        <div class="set-list">
+          <div class="set-row">
+            <div class="set-copy">
+              <strong>Echo &amp; Noise Filter</strong>
+              <small>Suppresses speaker echo and ambient hum</small>
+            </div>
+            <button type="button" class="tg on" id="nf" aria-label="Echo and Noise Filter" aria-pressed="true"></button>
+          </div>
+          <div class="set-row">
+            <div class="set-copy">
+              <strong>Sound Cues</strong>
+              <small>Chimes on connect, mute, and end call</small>
+            </div>
+            <button type="button" class="tg on" id="sc" aria-label="Activation Sound Cues" aria-pressed="true"></button>
+          </div>
+          <div class="set-row">
+            <div class="set-copy">
+              <strong id="wwLabel">Wake Word (“Ultron”)</strong>
+              <small id="wwDesc">Hands-free activation on standby</small>
+            </div>
+            <button type="button" class="tg" id="ww" aria-label="Wake Word Ultron" aria-pressed="false"></button>
+          </div>
+        </div>
       </div>
-      <div class="row2" style="margin-top:8px">
-        <button type="button" class="tg" id="ww" aria-label="Wake Word Ultron" aria-pressed="false"></button>
-        <span id="wwLabel">Wake Word (“Ultron”)</span>
+
+      <div class="set-foot">
+        <button type="button" class="link-reset" id="resetAudioBtn">Reset audio defaults</button>
+      </div>
+    </div>
+    <div class="sheet-pane" id="tabHistory" role="tabpanel" aria-labelledby="tabHistoryBtn">
+      <div class="hist-bar">
+        <span>Conversation Log</span>
+        <div class="sheet-actions">
+          <button type="button" class="mini-btn" id="copyHistBtn">Copy</button>
+          <button type="button" class="mini-btn danger" id="clearHistBtn">Clear</button>
+        </div>
+      </div>
+      <div class="hist-list" id="histList">
+        <div class="hist-empty">No conversation turns yet. Start Live Mode or send a message to begin.</div>
       </div>
     </div>
   </div>
@@ -631,20 +1017,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{
     </div>
   </div>
 
-  <div class="controls">
-    <button type="button" class="ctrl" id="muteb" disabled aria-label="Mute microphone" aria-pressed="false">
-      <svg id="muteIc" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
-      <span id="mutetxt">Mute</span>
+  <form class="chatbar" id="chatForm" autocomplete="off">
+    <button type="button" class="chat-btn" id="chatMic" aria-label="Start live voice" title="Start live voice" aria-pressed="false">
+      <svg id="chatMicIc" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
     </button>
-    <button type="button" class="ctrl primary" id="callb" aria-label="Start or end live voice call">
-      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      <span id="calltxt">Start Live</span>
+    <span class="chat-sep" aria-hidden="true"></span>
+    <textarea class="chat-input" id="chatInput" rows="1" placeholder="Message ULTRON…" maxlength="1000" aria-label="Message ULTRON" enterkeyhint="send"></textarea>
+    <button type="submit" class="chat-send" id="chatSend" disabled aria-label="Send message" title="Send message">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
     </button>
-    <button type="button" class="ctrl" id="reconn" disabled aria-label="Reconnect live session">
-      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      <span id="reconntxt">Reconnect</span>
-    </button>
-  </div>
+  </form>
   <div class="hint" id="hint"></div>
 </div>
 
@@ -683,12 +1065,12 @@ let micPending = false;
 let outAn = null;
 let outBuf = null;
 let outFreq = null;
-let nextStartTime = 0;
+let nextPlayTime = 0;
 let turnCompleteFlag = true;
 const activeSources = new Set();
 
-const speechSynth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-let TTS_MODE = speechSynth ? 'webspeech' : 'native';
+const speechSynth = null;
+let TTS_MODE = 'native';
 let WS_VOICE = '';
 let WS_RATE = 1.0;
 let wsVoices = [];
@@ -697,6 +1079,8 @@ const ttsQueue = [];
 let ttsSpeaking = false;
 let ttsPulse = 0;
 let turnAudioReceived = false;
+let turnAudioChunks = 0;
+let turnAudioBytes = 0;
 
 let AMP = 0;
 let PITCH = 0.4;
@@ -726,13 +1110,14 @@ let lastWakeTriggerAt = 0;
 let backendHealthy = true;
 
 const UI = {
-  idle: 'Standby · Tap core to start',
+  idle: 'Tap core to start',
   idleWake: 'Wake Active · Say “Ultron”',
   connecting: 'Connecting · Opening session',
   listening: 'Listening · Mic active',
   thinking: 'Thinking · Processing',
   speaking: 'Speaking · Responding',
   muted: 'Mic Muted · Audio paused',
+  error: 'Error · Check audio or network',
   startCall: 'Start Live',
   endCall: 'End Call',
   mute: 'Mute',
@@ -758,8 +1143,9 @@ function esc(s) {
 // ==========================================
 function setConnStatus(mode, text) {
   const wrap = $('connWrap');
-  wrap.className = 'conn-status ' + (mode || 'standby');
-  $('connTxt').textContent = text;
+  const cleanText = String(text || '').trim();
+  wrap.className = 'conn-status ' + (!cleanText ? 'standby' : (mode || 'standby'));
+  $('connTxt').textContent = cleanText;
 }
 
 function showErrorNotice(title, message, canRetry = true) {
@@ -768,24 +1154,20 @@ function showErrorNotice(title, message, canRetry = true) {
   $('errRetry').style.display = canRetry ? 'inline-block' : 'none';
   $('errBox').classList.add('on');
   $('hint').dataset.err = '1';
-  $('hint').textContent = '';
+  setHintText('', false);
 }
 
 function refreshStandbyStatus() {
   if (callActive) return;
   if (!backendHealthy) return;
-  if (wakeWordEnabled && wakeRunning) {
-    setConnStatus('ready', 'Wake · “Ultron”');
-  } else {
-    setConnStatus('ready', 'Standby · Ready');
-  }
+  setConnStatus('standby', '');
 }
 
 function clearErrorNotice() {
   $('errBox').classList.remove('on');
   delete $('hint').dataset.err;
   if (!callActive) {
-    $('hint').textContent = wakeWordEnabled && wakeRunning ? UI.hintWake : UI.hintIdle;
+    setHintText(wakeWordEnabled && wakeRunning ? UI.hintWake : UI.hintIdle, true);
   }
 }
 
@@ -838,31 +1220,132 @@ async function checkBackendHealth() {
 }
 
 // ==========================================
-// Persisted Conversation History Drawer
+// Persisted Conversation History (Local + Server Memory File)
 // ==========================================
+const MAX_HISTORY_ITEMS = 60;
+let historySyncTimer = null;
+let historyClearedLocally = false;
+
+function normalizeHistoryItems(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (const item of arr.slice(-MAX_HISTORY_ITEMS)) {
+    if (item && (item.role === 'user' || item.role === 'model') && typeof item.text === 'string' && item.text.trim()) {
+      out.push({
+        role: item.role,
+        text: item.text.trim().slice(0, 800),
+        ts: Number(item.ts) || Date.now(),
+      });
+    }
+  }
+  return out;
+}
+
+function mergeHistoryLists(a, b) {
+  const combined = [...normalizeHistoryItems(a), ...normalizeHistoryItems(b)];
+  combined.sort((x, y) => x.ts - y.ts);
+  const deduped = [];
+  for (const item of combined) {
+    const prev = deduped[deduped.length - 1];
+    if (prev && prev.role === item.role && prev.text === item.text && Math.abs(item.ts - prev.ts) < 60000) {
+      continue;
+    }
+    deduped.push(item);
+  }
+  return deduped.slice(-MAX_HISTORY_ITEMS);
+}
+
+function saveLocalHistoryOnly() {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(sessionHistory.slice(-MAX_HISTORY_ITEMS)));
+  } catch {}
+}
+
+function restoreLastCaptionsFromHistory() {
+  if (callActive || userTurnBuffer || modelTurnBuffer || !sessionHistory.length) return;
+  const last = sessionHistory[sessionHistory.length - 1];
+  const prev = sessionHistory.length >= 2 ? sessionHistory[sessionHistory.length - 2] : null;
+  if (last.role === 'model') {
+    lastUserCaption = prev && prev.role === 'user' ? prev.text : '';
+    typedModelTarget = last.text;
+    typedModelIndex = last.text.length;
+  } else {
+    lastUserCaption = last.text;
+    typedModelTarget = '';
+    typedModelIndex = 0;
+  }
+  showCaptionCaret = false;
+  renderHeardDom();
+}
+
+async function syncHistoryToServer(keepalive = false) {
+  const cid = getClientId();
+  if (!cid) return;
+  try {
+    await fetch('/api/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: Boolean(keepalive),
+      body: JSON.stringify({
+        clientId: cid,
+        action: 'replace',
+        history: sessionHistory.slice(-MAX_HISTORY_ITEMS),
+      }),
+    });
+  } catch {}
+}
+
+function saveHistoryStorage(opts = {}) {
+  saveLocalHistoryOnly();
+  clearTimeout(historySyncTimer);
+  historySyncTimer = null;
+  if (opts.immediate || opts.keepalive) {
+    syncHistoryToServer(Boolean(opts.keepalive));
+  } else {
+    historySyncTimer = setTimeout(() => {
+      historySyncTimer = null;
+      syncHistoryToServer(false);
+    }, 220);
+  }
+}
+
+async function syncHistoryFromServer() {
+  const cid = getClientId();
+  if (!cid) return;
+  try {
+    const res = await fetch('/api/history?clientId=' + encodeURIComponent(cid), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    if (!data || !Array.isArray(data.history) || historyClearedLocally) return;
+
+    const serverItems = normalizeHistoryItems(data.history);
+    const localSnapshot = sessionHistory.slice();
+    const merged = mergeHistoryLists(localSnapshot, serverItems);
+
+    if (merged.length && JSON.stringify(merged) !== JSON.stringify(localSnapshot)) {
+      sessionHistory.length = 0;
+      sessionHistory.push(...merged);
+      saveLocalHistoryOnly();
+      renderHistory();
+      restoreLastCaptionsFromHistory();
+    }
+    if (merged.length && JSON.stringify(merged) !== JSON.stringify(serverItems)) {
+      syncHistoryToServer(false);
+    }
+  } catch {}
+}
+
 function loadHistoryStorage() {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     const arr = JSON.parse(raw || '[]');
-    if (Array.isArray(arr)) {
-      for (const item of arr.slice(-40)) {
-        if (item && (item.role === 'user' || item.role === 'model') && typeof item.text === 'string' && item.text.trim()) {
-          sessionHistory.push({
-            role: item.role,
-            text: item.text.slice(0, 800),
-            ts: Number(item.ts) || Date.now(),
-          });
-        }
-      }
-    }
+    const normalized = normalizeHistoryItems(arr);
+    sessionHistory.length = 0;
+    sessionHistory.push(...normalized);
   } catch {}
   renderHistory();
-}
-
-function saveHistoryStorage() {
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(sessionHistory.slice(-40)));
-  } catch {}
+  restoreLastCaptionsFromHistory();
+  syncHistoryFromServer();
 }
 
 function formatTime(ts) {
@@ -877,7 +1360,7 @@ function renderHistory() {
   const list = $('histList');
   $('histCount').textContent = sessionHistory.length ? '(' + sessionHistory.length + ')' : '';
   if (!sessionHistory.length) {
-    list.innerHTML = '<div class="hist-empty">No conversation turns yet. Start Live Mode and speak to begin.</div>';
+    list.innerHTML = '<div class="hist-empty">No conversation turns yet. Type a message or start Live Mode to begin.</div>';
     return;
   }
   list.innerHTML = sessionHistory.map((item) => (
@@ -895,6 +1378,7 @@ function renderHistory() {
 function pushHistory(role, text) {
   const clean = String(text || '').trim();
   if (!clean) return;
+  historyClearedLocally = false;
   const now = Date.now();
   const last = sessionHistory[sessionHistory.length - 1];
   if (last && last.role === role && now - last.ts < 8000 && last.text.length < 700) {
@@ -902,18 +1386,153 @@ function pushHistory(role, text) {
     last.ts = now;
   } else {
     sessionHistory.push({ role, text: clean.slice(-800), ts: now });
-    if (sessionHistory.length > 40) sessionHistory.shift();
+    if (sessionHistory.length > MAX_HISTORY_ITEMS) sessionHistory.shift();
   }
   saveHistoryStorage();
   renderHistory();
 }
 
-function updateLiveCaptions() {
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+let typedModelTarget = '';
+let typedModelIndex = 0;
+let captionTypeTimer = null;
+let captionCaretHoldTimer = null;
+let showCaptionCaret = false;
+
+function renderHeardDom() {
+  const el = $('heard');
   const u = userTurnBuffer || lastUserCaption;
   const parts = [];
   if (u) parts.push('<div class="u-line">You: “' + esc(u) + '”</div>');
-  if (modelTurnBuffer) parts.push('<div class="a-line"><b>ULTRON:</b> ' + esc(modelTurnBuffer) + '</div>');
-  $('heard').innerHTML = parts.join('');
+  if (typedModelTarget) {
+    const visible = typedModelTarget.slice(0, typedModelIndex);
+    const caret = showCaptionCaret ? '<span class="type-caret" aria-hidden="true"></span>' : '';
+    parts.push('<div class="a-line"><b>ULTRON:</b> ' + esc(visible) + caret + '</div>');
+  }
+  el.innerHTML = parts.join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function stepCaptionType() {
+  captionTypeTimer = null;
+  if (prefersReducedMotion()) {
+    typedModelIndex = typedModelTarget.length;
+    showCaptionCaret = false;
+    renderHeardDom();
+    return;
+  }
+  if (typedModelIndex < typedModelTarget.length) {
+    const remaining = typedModelTarget.length - typedModelIndex;
+    const step = remaining > 60 ? 3 : remaining > 28 ? 2 : 1;
+    typedModelIndex = Math.min(typedModelTarget.length, typedModelIndex + step);
+    showCaptionCaret = true;
+    renderHeardDom();
+    const delay = remaining > 45 ? 10 : remaining > 18 ? 15 : 22;
+    captionTypeTimer = setTimeout(stepCaptionType, delay);
+  } else {
+    clearTimeout(captionCaretHoldTimer);
+    captionCaretHoldTimer = setTimeout(() => {
+      showCaptionCaret = false;
+      renderHeardDom();
+    }, 450);
+  }
+}
+
+function freezeCaptionsTypewriter() {
+  clearTimeout(captionTypeTimer);
+  captionTypeTimer = null;
+  clearTimeout(captionCaretHoldTimer);
+  typedModelTarget = typedModelTarget.slice(0, typedModelIndex);
+  showCaptionCaret = false;
+  renderHeardDom();
+}
+
+function resetCaptionsTypewriter() {
+  clearTimeout(captionTypeTimer);
+  captionTypeTimer = null;
+  clearTimeout(captionCaretHoldTimer);
+  captionCaretHoldTimer = null;
+  typedModelTarget = '';
+  typedModelIndex = 0;
+  showCaptionCaret = false;
+  $('heard').innerHTML = '';
+}
+
+function updateLiveCaptions() {
+  if (modelTurnBuffer) {
+    if (!typedModelTarget || !modelTurnBuffer.startsWith(typedModelTarget)) {
+      clearTimeout(captionTypeTimer);
+      captionTypeTimer = null;
+      clearTimeout(captionCaretHoldTimer);
+      typedModelTarget = modelTurnBuffer;
+      typedModelIndex = 0;
+    } else if (modelTurnBuffer.length > typedModelTarget.length) {
+      clearTimeout(captionCaretHoldTimer);
+      typedModelTarget = modelTurnBuffer;
+    }
+  } else if (userTurnBuffer) {
+    clearTimeout(captionTypeTimer);
+    captionTypeTimer = null;
+    clearTimeout(captionCaretHoldTimer);
+    typedModelTarget = '';
+    typedModelIndex = 0;
+    showCaptionCaret = false;
+  }
+
+  if (prefersReducedMotion()) {
+    typedModelIndex = typedModelTarget.length;
+    showCaptionCaret = false;
+    renderHeardDom();
+    return;
+  }
+
+  if (typedModelIndex < typedModelTarget.length) {
+    showCaptionCaret = true;
+    renderHeardDom();
+    if (!captionTypeTimer) {
+      captionTypeTimer = setTimeout(stepCaptionType, 16);
+    }
+  } else {
+    renderHeardDom();
+  }
+}
+
+let hintTypeTimer = null;
+let hintTypeGen = 0;
+let lastHintTarget = null;
+
+function setHintText(text, animate = true) {
+  const clean = String(text || '');
+  const el = $('hint');
+  if (lastHintTarget === clean && !hintTypeTimer && el.textContent === clean) return;
+  if (lastHintTarget === clean && hintTypeTimer) return;
+  lastHintTarget = clean;
+  clearTimeout(hintTypeTimer);
+  hintTypeTimer = null;
+  const gen = ++hintTypeGen;
+
+  if (!clean || !animate || prefersReducedMotion()) {
+    el.textContent = clean;
+    return;
+  }
+
+  let idx = 0;
+  const tick = () => {
+    if (gen !== hintTypeGen) return;
+    const rem = clean.length - idx;
+    const step = rem > 36 ? 2 : 1;
+    idx = Math.min(clean.length, idx + step);
+    el.innerHTML = esc(clean.slice(0, idx)) + (idx < clean.length ? '<span class="type-caret" aria-hidden="true"></span>' : '');
+    if (idx < clean.length) {
+      hintTypeTimer = setTimeout(tick, 18);
+    } else {
+      hintTypeTimer = null;
+    }
+  };
+  tick();
 }
 
 // ==========================================
@@ -947,6 +1566,8 @@ function setState(s, detail = '') {
   stEl.className = 'state ' + (effectiveMuted ? 'muted' : s);
   if (effectiveMuted) {
     stEl.textContent = UI.muted;
+  } else if (s === 'listening' && chatDictating) {
+    stEl.textContent = 'Listening · Speak query';
   } else if (s === 'idle' && wakeWordEnabled && wakeRunning) {
     stEl.textContent = UI.idleWake;
   } else if (s === 'thinking' && THINKING_TOOL) {
@@ -958,35 +1579,209 @@ function setState(s, detail = '') {
   updateControls();
 }
 
+let chatSending = false;
+let chatRec = null;
+let chatDictating = false;
+let chatDictationBase = '';
+let chatDictationHadResult = false;
+
+function resizeChatInput() {
+  const inputEl = $('chatInput');
+  if (!inputEl) return;
+  inputEl.style.height = 'auto';
+  const next = Math.min(inputEl.scrollHeight, 124);
+  inputEl.style.height = next + 'px';
+  inputEl.style.overflowY = inputEl.scrollHeight > 124 ? 'auto' : 'hidden';
+}
+
 function updateControls() {
-  $('callb').classList.toggle('active', callActive);
-  $('calltxt').textContent = callActive ? UI.endCall : UI.startCall;
+  const formEl = $('chatForm');
+  if (formEl) {
+    formEl.classList.toggle('live', callActive);
+    formEl.classList.toggle('dictating', !callActive && chatDictating);
+  }
 
-  $('muteb').disabled = !callActive;
-  $('muteb').setAttribute('aria-pressed', String(muted && callActive));
-  $('muteb').classList.toggle('muted', muted && callActive);
-  $('mutetxt').textContent = muted ? UI.unmute : UI.mute;
-  $('muteIc').innerHTML = muted ? MIC_OFF_SVG : MIC_ON_SVG;
+  const micBtn = $('chatMic');
+  if (micBtn) {
+    micBtn.classList.toggle('live-on', callActive && !muted);
+    micBtn.classList.toggle('muted', callActive && muted);
+    micBtn.classList.toggle('dictating', !callActive && chatDictating);
+    micBtn.setAttribute('aria-pressed', String(callActive ? muted : chatDictating));
+    const micTitle = callActive
+      ? (muted ? 'Unmute microphone' : 'Mute microphone')
+      : (chatDictating ? 'Stop voice input' : (SpeechRecognitionCtor ? 'Speak query (Web Speech API)' : 'Voice input unavailable in this browser'));
+    micBtn.setAttribute('aria-label', micTitle);
+    micBtn.setAttribute('title', micTitle);
+    $('chatMicIc').innerHTML = callActive && muted ? MIC_OFF_SVG : MIC_ON_SVG;
+  }
 
-  $('reconn').disabled = !callActive && !hasDropped;
+  if (core) {
+    const coreTitle = callActive ? 'Turn off live mode' : 'Start live mode';
+    core.setAttribute('aria-label', coreTitle);
+    core.setAttribute('title', coreTitle);
+    core.setAttribute('aria-pressed', String(callActive));
+  }
+
+  const inputEl = $('chatInput');
+  const sendBtn = $('chatSend');
+  if (inputEl) {
+    inputEl.placeholder = chatDictating
+      ? 'Listening… speak your query'
+      : (callActive ? 'Message or speak to ULTRON…' : 'Message ULTRON…');
+    resizeChatInput();
+  }
+  if (sendBtn && inputEl) {
+    sendBtn.disabled = chatSending || !inputEl.value.trim();
+    sendBtn.classList.toggle('sending', chatSending);
+    sendBtn.setAttribute('aria-busy', String(chatSending));
+  }
 
   $('confirmLabel').textContent = UI.confirmLabel;
   $('confirmYes').textContent = UI.confirmYes;
   $('confirmNo').textContent = UI.confirmNo;
-  if (!callActive && !$('hint').dataset.err) {
-    $('hint').textContent = wakeWordEnabled && wakeRunning ? UI.hintWake : UI.hintIdle;
+  if (!callActive && !chatDictating && !$('hint').dataset.err) {
+    setHintText(wakeWordEnabled && wakeRunning ? UI.hintWake : UI.hintIdle, true);
   }
 }
 
+async function sendChatMessage(e) {
+  if (e) e.preventDefault();
+  if (chatDictating) stopChatDictation({ restoreWake: false });
+  const inputEl = $('chatInput');
+  const text = String(inputEl?.value || '').trim();
+  if (!text || chatSending) return;
+
+  inputEl.value = '';
+  updateControls();
+  clearErrorNotice();
+
+  if (callActive) {
+    initializeAudio();
+  }
+
+  if (callActive && liveReady && ws && ws.readyState === 1) {
+    stopPlayback();
+    userTurnBuffer = '';
+    lastUserCaption = text;
+    modelTurnBuffer = '';
+    resetCaptionsTypewriter();
+    renderHeardDom();
+    pushHistory('user', text);
+    setState('thinking');
+    try {
+      ws.send(JSON.stringify({ type: 'text', text }));
+    } catch (err) {
+      showErrorNotice('Send Failed', err?.message || 'Could not send message to live session.', true);
+      setState(liveReady ? 'listening' : 'connecting');
+    }
+    return;
+  }
+
+  chatSending = true;
+  updateControls();
+  userTurnBuffer = '';
+  lastUserCaption = text;
+  modelTurnBuffer = '';
+  resetCaptionsTypewriter();
+  renderHeardDom();
+  const historySnapshot = sessionHistory.slice(-10);
+  pushHistory('user', text);
+  setState('thinking');
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        clientId: getClientId(),
+        history: historySnapshot,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || ('Request failed with status ' + res.status));
+    }
+
+    const reply = String(data.reply || '').trim();
+    if (reply) {
+      modelTurnBuffer = reply;
+      updateLiveCaptions();
+      pushHistory('model', reply);
+      modelTurnBuffer = '';
+    }
+    if (Array.isArray(data.sources) && data.sources.length) {
+      showCard('Sources', [], data.sources);
+    } else {
+      $('panel').innerHTML = '';
+    }
+    setState(callActive ? (liveReady ? 'listening' : 'connecting') : 'idle');
+  } catch (err) {
+    const info = classifyClientError('Chat Error', err?.message || 'Failed to reach ULTRON.');
+    showErrorNotice(info.title, info.msg, info.retry);
+    setState('idle');
+  } finally {
+    chatSending = false;
+    updateControls();
+  }
+}
+
+let cardTypeTimer = null;
+let cardTypeGen = 0;
+
 function showCard(title, lines, sources) {
-  const safeLines = Array.isArray(lines) ? lines : [];
-  let h = '<h3>' + esc(title) + '</h3>' + safeLines.map((x, i) => '<p style="animation:in .35s ease ' + i * 0.05 + 's both">' + esc(x) + '</p>').join('');
+  const safeLines = Array.isArray(lines) ? lines.map((x) => String(x ?? '')) : [];
+  const panel = $('panel');
+  cardTypeGen++;
+  const gen = cardTypeGen;
+  clearTimeout(cardTypeTimer);
+  cardTypeTimer = null;
+
+  let h = '<h3>' + esc(title) + '</h3>' + safeLines.map(() => '<p></p>').join('');
   if (sources && sources.length) {
-    h += '<p><small>Sources</small>' +
+    h += '<p class="card-sources" style="display:none"><small>Sources</small>' +
       sources.map((s) => '<a href="' + esc(s.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title || s.uri) + '</a>').join('<br>') +
       '</p>';
   }
-  $('panel').innerHTML = h;
+  panel.innerHTML = h;
+
+  const pEls = [...panel.querySelectorAll('p:not(.card-sources)')];
+  const srcEl = panel.querySelector('.card-sources');
+
+  if (!safeLines.length || prefersReducedMotion()) {
+    pEls.forEach((p, i) => { p.textContent = safeLines[i] || ''; });
+    if (srcEl) srcEl.style.display = '';
+    return;
+  }
+
+  let lineIdx = 0;
+  let charIdx = 0;
+  const tick = () => {
+    if (gen !== cardTypeGen) return;
+    if (lineIdx >= safeLines.length) {
+      cardTypeTimer = null;
+      if (srcEl) srcEl.style.display = '';
+      return;
+    }
+    const line = safeLines[lineIdx];
+    const p = pEls[lineIdx];
+    const rem = line.length - charIdx;
+    const step = line.length > 100 ? 3 : rem > 40 ? 2 : 1;
+    charIdx = Math.min(line.length, charIdx + step);
+    const typingMore = charIdx < line.length || lineIdx < safeLines.length - 1;
+    p.innerHTML = esc(line.slice(0, charIdx)) + (typingMore ? '<span class="type-caret" aria-hidden="true"></span>' : '');
+    panel.scrollTop = panel.scrollHeight;
+
+    if (charIdx >= line.length) {
+      p.textContent = line;
+      lineIdx++;
+      charIdx = 0;
+      cardTypeTimer = setTimeout(tick, lineIdx < safeLines.length ? 70 : 20);
+    } else {
+      cardTypeTimer = setTimeout(tick, 14);
+    }
+  };
+  tick();
 }
 
 function showConfirm(id, summary) {
@@ -1027,20 +1822,57 @@ function cancelTimer() {
 }
 
 // ==========================================
-// Audio Pipeline & Speech Controls
+// Audio Pipeline, Queue & Diagnostics
 // ==========================================
+const AUDIO_DEBUG = (() => {
+  try {
+    return (
+      /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ||
+      location.hostname.startsWith('ais-dev-') ||
+      location.search.includes('debug=1') ||
+      localStorage.getItem('ultron_debug') === '1'
+    );
+  } catch {
+    return false;
+  }
+})();
+
+function audioDebug(event, details = null) {
+  if (!AUDIO_DEBUG) return;
+  if (details !== null) console.debug('[ULTRON Audio]', event, details);
+  else console.debug('[ULTRON Audio]', event);
+}
+
 function downsampleTo16k(floatBuf, inRate) {
-  if (inRate === 16000) return floatBuf;
+  if (!inRate || inRate === 16000) return floatBuf;
+  if (inRate < 16000) {
+    const ratio = inRate / 16000;
+    const outLen = Math.max(1, Math.floor(floatBuf.length / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s0 = floatBuf[idx] || 0;
+      const s1 = floatBuf[Math.min(idx + 1, floatBuf.length - 1)] || 0;
+      out[i] = s0 + (s1 - s0) * frac;
+    }
+    return out;
+  }
   const ratio = inRate / 16000;
   const outLen = Math.max(1, Math.floor(floatBuf.length / ratio));
   const out = new Float32Array(outLen);
+  let offset = 0;
   for (let i = 0; i < outLen; i++) {
-    const pos = i * ratio;
-    const idx = Math.floor(pos);
-    const frac = pos - idx;
-    const s0 = floatBuf[idx] || 0;
-    const s1 = floatBuf[Math.min(idx + 1, floatBuf.length - 1)] || 0;
-    out[i] = s0 + (s1 - s0) * frac;
+    const nextOffset = Math.min(floatBuf.length, Math.round((i + 1) * ratio));
+    let sum = 0;
+    let count = 0;
+    for (let j = offset; j < nextOffset; j++) {
+      sum += floatBuf[j];
+      count++;
+    }
+    out[i] = count > 0 ? sum / count : (floatBuf[offset] || 0);
+    offset = nextOffset;
   }
   return out;
 }
@@ -1061,45 +1893,232 @@ function floatToPcm16Base64(floatBuf, inRate) {
   return btoa(bin);
 }
 
-function base64Pcm24kToFloat32(b64) {
-  const bin = atob(b64);
+function decodeBase64Bytes(b64) {
+  if (typeof b64 !== 'string' || !b64.trim()) {
+    throw new Error('Invalid audio data: empty payload.');
+  }
+  let normalized = b64.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+  const pad = normalized.length % 4;
+  if (pad === 1) {
+    throw new Error('Invalid audio data: malformed base64 length.');
+  }
+  if (pad > 0) normalized += '='.repeat(4 - pad);
+
+  let bin;
+  try {
+    bin = atob(normalized);
+  } catch {
+    throw new Error('Invalid audio data: base64 decoding failed.');
+  }
   const len = bin.length;
+  if (!len) {
+    throw new Error('Invalid audio data: decoded to 0 bytes.');
+  }
   const bytes = new Uint8Array(len);
   for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  const view = new DataView(bytes.buffer);
-  const count = Math.floor(len / 2);
-  const out = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    out[i] = view.getInt16(i * 2, true) / 32768;
-  }
-  return out;
+  return bytes;
 }
 
-function createAudioContext(preferredRate) {
+function parseAudioMime(mimeType) {
+  const raw = String(mimeType || 'audio/pcm;rate=24000').trim().toLowerCase();
+  const parts = raw.split(';').map((p) => p.trim()).filter(Boolean);
+  const mime = parts[0] || 'audio/pcm';
+  const params = {};
+  for (let i = 1; i < parts.length; i++) {
+    const eq = parts[i].indexOf('=');
+    if (eq > 0) {
+      params[parts[i].slice(0, eq).trim()] = parts[i].slice(eq + 1).trim();
+    }
+  }
+
+  const parsedRate = Number(params.rate || params.samplerate || 24000);
+  const sampleRate = Number.isFinite(parsedRate) && parsedRate >= 8000 && parsedRate <= 192000 ? parsedRate : 24000;
+  const parsedCh = Number(params.channels || params.channelcount || 1);
+  const channels = Number.isFinite(parsedCh) && parsedCh >= 1 && parsedCh <= 8 ? Math.floor(parsedCh) : 1;
+
+  if (mime === 'audio/pcm' || mime === 'audio/l16' || mime === 'audio/raw' || mime === 'audio/lpcm') {
+    const littleEndian = params.endianness === 'big' ? false : params.endianness === 'little' ? true : mime !== 'audio/l16';
+    return { kind: 'pcm', mime, sampleRate, channels, bitDepth: 16, littleEndian };
+  }
+  if (mime.startsWith('audio/')) {
+    return { kind: 'encoded', mime, sampleRate, channels, bitDepth: 16, littleEndian: true };
+  }
+  return { kind: 'unsupported', mime, sampleRate, channels, bitDepth: 16, littleEndian: true };
+}
+
+function pcmBytesToAudioBuffer(ctx, bytes, info) {
+  const bytesPerSample = 2;
+  const bytesPerFrame = bytesPerSample * info.channels;
+  const frameCount = Math.floor(bytes.byteLength / bytesPerFrame);
+  if (frameCount <= 0) {
+    throw new Error('Invalid PCM audio data: insufficient byte length (' + bytes.byteLength + ' bytes).');
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, frameCount * bytesPerFrame);
+  try {
+    const audioBuffer = ctx.createBuffer(info.channels, frameCount, info.sampleRate);
+    for (let c = 0; c < info.channels; c++) {
+      const channel = audioBuffer.getChannelData(c);
+      if (info.channels === 1) {
+        for (let i = 0; i < frameCount; i++) {
+          channel[i] = view.getInt16(i * 2, info.littleEndian) / 32768;
+        }
+      } else {
+        for (let i = 0; i < frameCount; i++) {
+          channel[i] = view.getInt16((i * info.channels + c) * 2, info.littleEndian) / 32768;
+        }
+      }
+    }
+    return audioBuffer;
+  } catch {
+    // Fallback for engines rejecting non-hardware sample rates in createBuffer
+    const targetRate = ctx.sampleRate || 48000;
+    const ratio = info.sampleRate / targetRate;
+    const outFrames = Math.max(1, Math.round(frameCount / ratio));
+    const audioBuffer = ctx.createBuffer(info.channels, outFrames, targetRate);
+    for (let c = 0; c < info.channels; c++) {
+      const channel = audioBuffer.getChannelData(c);
+      for (let i = 0; i < outFrames; i++) {
+        const pos = i * ratio;
+        const idx = Math.min(frameCount - 1, Math.floor(pos));
+        const nextIdx = Math.min(frameCount - 1, idx + 1);
+        const frac = pos - idx;
+        const s0 = view.getInt16((idx * info.channels + c) * 2, info.littleEndian) / 32768;
+        const s1 = view.getInt16((nextIdx * info.channels + c) * 2, info.littleEndian) / 32768;
+        channel[i] = s0 + (s1 - s0) * frac;
+      }
+    }
+    return audioBuffer;
+  }
+}
+
+function createAudioContext() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   try {
-    return new AC({ sampleRate: preferredRate });
+    return new AC({ latencyHint: 'interactive' });
   } catch {
-    return new AC();
+    try {
+      return new AC();
+    } catch {
+      return null;
+    }
   }
 }
 
+let outGain = null;
+let audioSuspendedNotified = false;
 function ensureOutputAudio() {
-  if (!outputCtx) {
-    outputCtx = createAudioContext(24000);
-    if (!outputCtx) return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) {
+    setConnStatus('error', 'Audio Unsupported');
+    setState('error');
+    showErrorNotice('AudioContext Unavailable', 'This browser does not support the Web Audio API (AudioContext) required for voice playback.', false);
+    return null;
+  }
+  if (!outputCtx || outputCtx.state === 'closed') {
+    outputCtx = createAudioContext();
+    if (!outputCtx) {
+      setConnStatus('error', 'Audio Failed');
+      setState('error');
+      showErrorNotice('AudioContext Unavailable', 'Could not initialize the browser audio playback engine.', false);
+      return null;
+    }
     outAn = outputCtx.createAnalyser();
     outAn.fftSize = 1024;
     outAn.smoothingTimeConstant = 0.72;
-    outAn.connect(outputCtx.destination);
+    outGain = outputCtx.createGain();
+    outGain.gain.value = 1.0;
+    outAn.connect(outGain);
+    outGain.connect(outputCtx.destination);
     outBuf = new Float32Array(outAn.fftSize);
     outFreq = new Uint8Array(outAn.frequencyBinCount);
-  }
-  if (outputCtx.state === 'suspended') {
-    outputCtx.resume().catch(() => {});
+    nextPlayTime = outputCtx.currentTime;
+
+    outputCtx.onstatechange = () => {
+      if (!outputCtx) return;
+      audioDebug('AudioContext state', { context: 'output', state: outputCtx.state, sampleRate: outputCtx.sampleRate });
+      if (outputCtx.state === 'running') {
+        audioSuspendedNotified = false;
+        if (audioQueue.length > 0) pumpAudioQueue();
+      } else if (callActive && (outputCtx.state === 'suspended' || outputCtx.state === 'interrupted')) {
+        outputCtx.resume().then(() => {
+          if (outputCtx && outputCtx.state === 'running') {
+            audioSuspendedNotified = false;
+            if (audioQueue.length > 0) pumpAudioQueue();
+          }
+        }).catch(() => {
+          if (!audioSuspendedNotified) {
+            audioSuspendedNotified = true;
+            showErrorNotice('Audio Playback Suspended', 'Browser paused speaker audio. Tap the ULTRON core or Retry to resume playback.', true);
+          }
+        });
+      }
+    };
+    audioDebug('AudioContext initialized', { context: 'output', state: outputCtx.state, sampleRate: outputCtx.sampleRate });
   }
   return outputCtx;
+}
+
+async function initializeAudio() {
+  const ctx = ensureOutputAudio();
+  if (!ctx) return null;
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    try {
+      await ctx.resume();
+      audioDebug('AudioContext resumed', { context: 'output', state: ctx.state, sampleRate: ctx.sampleRate });
+    } catch (err) {
+      audioDebug('AudioContext resume failed', { error: err?.message || String(err), state: ctx.state });
+    }
+  }
+  if (ctx.state !== 'running') {
+    audioSuspendedNotified = true;
+    showErrorNotice('AudioContext Suspended', 'Tap the ULTRON core or Start button to unlock speaker playback on this device.', true);
+  } else {
+    audioSuspendedNotified = false;
+  }
+  if (activeSources.size === 0 && audioQueue.length === 0) {
+    nextPlayTime = ctx.currentTime;
+  }
+  return ctx;
+}
+
+function unlockAudio() {
+  if ((callActive || wakeWordEnabled) && (!outputCtx || outputCtx.state === 'closed')) {
+    ensureOutputAudio();
+  }
+  if (outputCtx && (outputCtx.state === 'suspended' || outputCtx.state === 'interrupted')) {
+    outputCtx.resume().then(() => {
+      if (outputCtx && outputCtx.state === 'running') {
+        audioSuspendedNotified = false;
+        if (audioQueue.length > 0) pumpAudioQueue();
+      }
+    }).catch(() => {});
+  }
+  if (inputCtx && (inputCtx.state === 'suspended' || inputCtx.state === 'interrupted')) {
+    inputCtx.resume().catch(() => {});
+  }
+}
+['click', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+  window.addEventListener(evt, unlockAudio, { passive: true, capture: true });
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && callActive) {
+    unlockAudio();
+  }
+});
+
+if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+  navigator.mediaDevices.addEventListener('devicechange', () => {
+    audioDebug('Audio devices changed', { callActive, outputState: outputCtx?.state || 'none' });
+    if (callActive) {
+      initializeAudio().then((ctx) => {
+        if (ctx && activeSources.size === 0) nextPlayTime = ctx.currentTime + 0.02;
+        if (audioQueue.length > 0) pumpAudioQueue();
+      }).catch(() => {});
+    }
+  });
 }
 
 let readyCuePending = false;
@@ -1110,157 +2129,65 @@ function playCue(kind) {
   if (!ctx) return;
 
   const schedule = () => {
-    const now = ctx.currentTime;
-    const tone = (freq, startOff, dur, peak = 0.045, endFreq = null) => {
+    const baseTime = ctx.currentTime;
+    const tone = (freq, startOff, dur, peak = 0.2, endFreq = null, waveType = 'sine') => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + startOff);
-      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + startOff + dur);
-      gain.gain.setValueAtTime(0.0001, now + startOff);
-      gain.gain.exponentialRampToValueAtTime(peak, now + startOff + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      osc.type = waveType;
+
+      const t0 = Math.max(ctx.currentTime + 0.005, baseTime + startOff);
+      const tPeak = t0 + Math.min(0.018, dur * 0.3);
+      const tEnd = t0 + dur;
+
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), tEnd);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(peak, tPeak);
+      gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+
       osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + startOff);
-      osc.stop(now + startOff + dur + 0.01);
+      if (outAn) gain.connect(outAn);
+      else gain.connect(ctx.destination);
+
+      osc.start(t0);
+      osc.stop(tEnd + 0.02);
     };
 
-    if (kind === 'start') { tone(523.25, 0, 0.075, 0.042); tone(783.99, 0.05, 0.11, 0.048); }
-    else if (kind === 'ready') { tone(880, 0, 0.095, 0.032, 1046.5); }
-    else if (kind === 'unmute') { tone(587.33, 0, 0.07, 0.038); tone(783.99, 0.045, 0.09, 0.042); }
-    else if (kind === 'mute') { tone(659.25, 0, 0.065, 0.036); tone(440, 0.04, 0.09, 0.032); }
-    else if (kind === 'end') { tone(523.25, 0, 0.07, 0.038); tone(349.23, 0.05, 0.12, 0.032); }
+    if (kind === 'start') {
+      tone(523.25, 0, 0.08, 0.22);
+      tone(783.99, 0.055, 0.12, 0.24);
+    } else if (kind === 'ready') {
+      tone(880, 0, 0.11, 0.2, 1174.66);
+      tone(1046.5, 0.06, 0.14, 0.18);
+    } else if (kind === 'unmute') {
+      tone(587.33, 0, 0.07, 0.2);
+      tone(880, 0.045, 0.1, 0.22);
+    } else if (kind === 'mute') {
+      tone(659.25, 0, 0.07, 0.18);
+      tone(440, 0.04, 0.1, 0.16);
+    } else if (kind === 'end') {
+      tone(523.25, 0, 0.08, 0.2);
+      tone(349.23, 0.05, 0.14, 0.18);
+    }
   };
 
-  if (ctx.state === 'suspended') ctx.resume().then(schedule).catch(() => {});
-  else schedule();
-}
-
-function isWebSpeechActive() {
-  return Boolean(speechSynth && TTS_MODE === 'webspeech');
-}
-
-function loadSpeechVoices() {
-  if (!speechSynth) return;
-  const all = speechSynth.getVoices() || [];
-  const en = all.filter((v) => /^en\b/i.test(v.lang));
-  wsVoices = en.length ? en : all;
-  const sel = $('wsVoice');
-  if (!sel) return;
-  const current = WS_VOICE || sel.value;
-  sel.innerHTML = '<option value="">System Default (English)</option>';
-  for (const v of wsVoices) {
-    const opt = document.createElement('option');
-    opt.value = v.name;
-    opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
-    sel.appendChild(opt);
-  }
-  if (current && wsVoices.some((v) => v.name === current)) {
-    sel.value = current;
-    WS_VOICE = current;
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    ctx.resume().then(schedule).catch(() => {});
   } else {
-    sel.value = '';
+    schedule();
   }
 }
 
-if (speechSynth) {
-  loadSpeechVoices();
-  if (typeof speechSynth.addEventListener === 'function') {
-    speechSynth.addEventListener('voiceschanged', loadSpeechVoices);
-  } else {
-    speechSynth.onvoiceschanged = loadSpeechVoices;
-  }
-}
-
-function warmSpeech() {
-  if (!speechSynth) return;
-  try {
-    loadSpeechVoices();
-    speechSynth.cancel();
-  } catch {}
-}
-
-function pickSpeechVoice() {
-  if (!wsVoices.length && speechSynth) loadSpeechVoices();
-  if (WS_VOICE) {
-    const exact = wsVoices.find((v) => v.name === WS_VOICE);
-    if (exact) return exact;
-  }
-  return (
-    wsVoices.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|guy|jenny/i.test(v.name)) ||
-    wsVoices.find((v) => /^en/i.test(v.lang)) ||
-    wsVoices[0] ||
-    null
-  );
-}
-
+function isWebSpeechActive() { return false; }
+function loadSpeechVoices() {}
+function warmSpeech() {}
 function stopSpeech() {
   ttsPendingText = '';
   ttsQueue.length = 0;
   ttsSpeaking = false;
   ttsPulse = 0;
-  if (speechSynth) {
-    try { speechSynth.cancel(); } catch {}
-  }
 }
-
-function pumpSpeechQueue() {
-  if (!speechSynth || ttsSpeaking || !ttsQueue.length) return;
-  const phrase = ttsQueue.shift();
-  if (!phrase) {
-    pumpSpeechQueue();
-    return;
-  }
-
-  const utter = new SpeechSynthesisUtterance(phrase);
-  const voiceObj = pickSpeechVoice();
-  if (voiceObj) utter.voice = voiceObj;
-  utter.lang = (voiceObj && voiceObj.lang) || 'en-US';
-  utter.rate = WS_RATE;
-  utter.pitch = 1.0;
-
-  ttsSpeaking = true;
-  ttsPulse = 0.72;
-  setState('speaking');
-
-  utter.onstart = () => {
-    ttsSpeaking = true;
-    ttsPulse = 0.78;
-    setState('speaking');
-  };
-  utter.onboundary = () => {
-    ttsPulse = 0.72 + Math.random() * 0.28;
-  };
-  const finish = () => {
-    ttsSpeaking = false;
-    if (ttsQueue.length > 0 && callActive) {
-      pumpSpeechQueue();
-    } else if (turnCompleteFlag && callActive && activeSources.size === 0) {
-      ttsPulse = 0;
-      setState(liveReady ? 'listening' : 'connecting');
-    } else {
-      updateControls();
-    }
-  };
-  utter.onend = finish;
-  utter.onerror = finish;
-
-  try {
-    speechSynth.speak(utter);
-  } catch {
-    finish();
-  }
-}
-
-function enqueueSpeech(text) {
-  if (!speechSynth) return;
-  const clean = String(text || '').replace(/[*_`#]+/g, '').replace(/\s+/g, ' ').trim();
-  if (!clean) return;
-  ttsQueue.push(clean);
-  pumpSpeechQueue();
-}
-
 function joinSpeechText(cur, delta) {
   if (!cur) return delta;
   if (/^\s/.test(delta) || /\s$/.test(cur)) return cur + delta;
@@ -1268,30 +2195,21 @@ function joinSpeechText(cur, delta) {
   return cur + ' ' + delta;
 }
 
-function flushSpeechStream(force) {
-  if (!isWebSpeechActive()) return;
-  while (true) {
-    const sentMatch = ttsPendingText.match(/^([\s\S]*?[.!?]+(?:\s+|$))([\s\S]*)$/);
-    if (sentMatch && sentMatch[1].trim().length >= 2) {
-      enqueueSpeech(sentMatch[1]);
-      ttsPendingText = sentMatch[2];
-      continue;
-    }
-    const clauseMatch = ttsPendingText.match(/^([\s\S]{45,}?[,;:]\s+)([\s\S]*)$/);
-    if (clauseMatch) {
-      enqueueSpeech(clauseMatch[1]);
-      ttsPendingText = clauseMatch[2];
-      continue;
-    }
-    break;
-  }
-  if (force && ttsPendingText.trim()) {
-    enqueueSpeech(ttsPendingText);
-    ttsPendingText = '';
-  }
-}
+const audioQueue = [];
+const seenAudioSeqs = new Set();
+let playbackGeneration = 0;
+let lastReceivedSeq = 0;
+let queuePumpActive = false;
+let queuePumpDirty = false;
+let speakActivateTimer = null;
 
 function stopPlayback() {
+  playbackGeneration++;
+  clearTimeout(speakActivateTimer);
+  speakActivateTimer = null;
+  audioQueue.length = 0;
+  seenAudioSeqs.clear();
+  lastReceivedSeq = 0;
   for (const src of activeSources) {
     try {
       src.onended = null;
@@ -1300,51 +2218,225 @@ function stopPlayback() {
     } catch {}
   }
   activeSources.clear();
-  nextStartTime = outputCtx ? outputCtx.currentTime : 0;
+  nextPlayTime = outputCtx ? outputCtx.currentTime : 0;
   stopSpeech();
   updateControls();
+  audioDebug('Playback stopped & queue cleared', { generation: playbackGeneration });
 }
 
-function playPcm24kChunk(b64) {
-  const ctx = ensureOutputAudio();
-  if (!ctx || !outAn) return;
-  const samples = base64Pcm24kToFloat32(b64);
-  if (!samples.length) return;
+function enqueueAudioChunk(msg) {
+  const seq = Number.isFinite(Number(msg.seq)) ? Number(msg.seq) : (lastReceivedSeq + 1);
+  if (seenAudioSeqs.has(seq)) {
+    audioDebug('Duplicate audio chunk ignored', { seq });
+    return;
+  }
+  seenAudioSeqs.add(seq);
+  if (seenAudioSeqs.size > 600) {
+    const oldest = seenAudioSeqs.values().next().value;
+    seenAudioSeqs.delete(oldest);
+  }
+  if (lastReceivedSeq > 0 && seq > lastReceivedSeq + 1) {
+    audioDebug('Missing audio chunk sequence detected', { expected: lastReceivedSeq + 1, received: seq });
+  }
+  lastReceivedSeq = Math.max(lastReceivedSeq, seq);
 
-  const buf = ctx.createBuffer(1, samples.length, 24000);
-  buf.getChannelData(0).set(samples);
+  let bytes;
+  try {
+    bytes = decodeBase64Bytes(msg.audio);
+  } catch (err) {
+    audioDebug('Invalid audio data', { seq, error: err?.message });
+    showErrorNotice('Invalid Audio Data', err?.message || 'Received malformed audio chunk from server.', true);
+    return;
+  }
 
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.connect(outAn);
+  const mimeType = msg.mimeType || 'audio/pcm;rate=24000';
+  const info = parseAudioMime(mimeType);
+  if (info.kind === 'unsupported') {
+    const errMsg = 'Unsupported audio format received: ' + info.mime;
+    audioDebug('Unsupported audio format', { seq, mimeType: info.mime });
+    showErrorNotice('Unsupported Audio Format', errMsg, true);
+    return;
+  }
 
-  const now = ctx.currentTime;
-  if (nextStartTime < now) nextStartTime = now + 0.015;
-  src.start(nextStartTime);
-  nextStartTime += buf.duration;
-  activeSources.add(src);
-  turnCompleteFlag = false;
-  setState('speaking');
+  turnAudioChunks++;
+  turnAudioBytes += bytes.byteLength;
 
-  src.onended = () => {
-    activeSources.delete(src);
-    if (activeSources.size === 0 && turnCompleteFlag && callActive) {
-      setState(liveReady ? 'listening' : 'connecting');
-    } else {
-      updateControls();
-    }
+  const item = {
+    seq,
+    turnId: msg.turnId || 0,
+    generation: playbackGeneration,
+    bytes,
+    info,
+    mimeType,
   };
+
+  // Maintain strict sequence ordering even if frames arrive out of order
+  let inserted = false;
+  for (let i = audioQueue.length - 1; i >= 0; i--) {
+    if (audioQueue[i].seq <= seq) {
+      audioQueue.splice(i + 1, 0, item);
+      inserted = true;
+      break;
+    }
+  }
+  if (!inserted) audioQueue.unshift(item);
+
+  audioDebug('Audio chunk received', {
+    seq,
+    turnId: item.turnId,
+    byteLength: bytes.byteLength,
+    mimeType,
+    sampleRate: info.sampleRate,
+    channels: info.channels,
+    queueLength: audioQueue.length,
+  });
+
+  pumpAudioQueue();
+}
+
+async function pumpAudioQueue() {
+  if (queuePumpActive) {
+    queuePumpDirty = true;
+    return;
+  }
+  queuePumpActive = true;
+  try {
+    do {
+      queuePumpDirty = false;
+      while (audioQueue.length > 0) {
+        const ctx = ensureOutputAudio();
+        if (!ctx || !outAn) return;
+
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          try {
+            await ctx.resume();
+          } catch {}
+        }
+        if (ctx.state !== 'running') {
+          audioDebug('AudioContext suspended — waiting for user interaction', {
+            state: ctx.state,
+            queueLength: audioQueue.length,
+          });
+          if (!audioSuspendedNotified) {
+            audioSuspendedNotified = true;
+            showErrorNotice('AudioContext Suspended', 'Tap the ULTRON core or Retry to resume speaker audio.', true);
+          }
+          return;
+        }
+
+        const item = audioQueue[0];
+        if (item.generation !== playbackGeneration) {
+          audioQueue.shift();
+          continue;
+        }
+
+        let audioBuffer;
+        try {
+          if (item.info.kind === 'pcm') {
+            audioBuffer = pcmBytesToAudioBuffer(ctx, item.bytes, item.info);
+          } else {
+            const copy = item.bytes.buffer.slice(item.bytes.byteOffset, item.bytes.byteOffset + item.bytes.byteLength);
+            audioBuffer = await ctx.decodeAudioData(copy);
+          }
+        } catch (err) {
+          audioQueue.shift();
+          audioDebug('Audio decode failed', { seq: item.seq, mimeType: item.mimeType, error: err?.message });
+          showErrorNotice('Audio Decode Error', err?.message || 'Failed to decode incoming Gemini audio.', true);
+          continue;
+        }
+
+        // Re-check generation after async decodeAudioData
+        if (item.generation !== playbackGeneration) {
+          audioQueue.shift();
+          continue;
+        }
+        audioQueue.shift();
+
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = audioBuffer;
+          src.connect(outAn);
+
+          const now = ctx.currentTime;
+          if (nextPlayTime < now || (activeSources.size === 0 && nextPlayTime > now + 0.5)) {
+            nextPlayTime = now + 0.02;
+          }
+          const startTime = nextPlayTime;
+          src.start(startTime);
+          nextPlayTime = startTime + audioBuffer.duration;
+          activeSources.add(src);
+          turnCompleteFlag = false;
+
+          const delayMs = Math.max(0, (startTime - now) * 1000);
+          if (delayMs <= 45) {
+            setState('speaking');
+          } else {
+            clearTimeout(speakActivateTimer);
+            const gen = playbackGeneration;
+            speakActivateTimer = setTimeout(() => {
+              if (gen === playbackGeneration && activeSources.size > 0) setState('speaking');
+            }, delayMs);
+          }
+
+          audioDebug('Playback start', {
+            seq: item.seq,
+            turnId: item.turnId,
+            startTime: Number(startTime.toFixed(4)),
+            currentTime: Number(now.toFixed(4)),
+            duration: Number(audioBuffer.duration.toFixed(4)),
+            sampleRate: audioBuffer.sampleRate,
+            contextState: ctx.state,
+            queueLength: audioQueue.length,
+            activeSources: activeSources.size,
+          });
+
+          src.onended = () => {
+            activeSources.delete(src);
+            try { src.disconnect(); } catch {}
+            audioDebug('Playback complete', {
+              seq: item.seq,
+              turnId: item.turnId,
+              activeSources: activeSources.size,
+              queueLength: audioQueue.length,
+            });
+            if (activeSources.size === 0 && audioQueue.length === 0 && !queuePumpActive && turnCompleteFlag && callActive) {
+              setState(liveReady ? 'listening' : 'connecting');
+            } else {
+              updateControls();
+            }
+          };
+        } catch (err) {
+          audioDebug('Playback scheduling failed', { seq: item.seq, error: err?.message });
+          showErrorNotice('Playback Failure', 'Failed to play Gemini voice output: ' + (err?.message || 'Unknown error'), true);
+        }
+      }
+    } while (queuePumpDirty);
+  } finally {
+    queuePumpActive = false;
+    if (activeSources.size === 0 && audioQueue.length === 0 && turnCompleteFlag && callActive) {
+      setState(liveReady ? 'listening' : 'connecting');
+    }
+  }
 }
 
 async function initMic(opts = {}) {
   const { forWake = false, silent = false } = opts;
   if (micReady || micPending) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    if (!silent) showErrorNotice('Microphone Unavailable', UI.micErr, true);
+    if (!silent) {
+      setState('error');
+      showErrorNotice('Microphone Unavailable', UI.micErr, true);
+    }
     return false;
   }
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return false;
+  if (!AC) {
+    if (!silent) {
+      setState('error');
+      showErrorNotice('AudioContext Unavailable', 'Web Audio API is not supported in this browser.', false);
+    }
+    return false;
+  }
   micPending = true;
   const nf = $('nf').classList.contains('on');
   try {
@@ -1362,15 +2454,32 @@ async function initMic(opts = {}) {
       return false;
     }
     micStream = stream;
-    if (!inputCtx) inputCtx = createAudioContext(16000);
+    const audioTrack = stream.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.onended = () => {
+        audioDebug('Microphone track ended unexpectedly');
+        if (callActive) {
+          stopMic();
+          showErrorNotice('Microphone Disconnected', 'The microphone stream ended. Tap Reconnect or Check Mic permissions.', true);
+        }
+      };
+    }
+
+    if (!inputCtx || inputCtx.state === 'closed') inputCtx = createAudioContext();
     if (!inputCtx) {
       stream.getTracks().forEach((t) => t.stop());
       micPending = false;
+      if (!silent) {
+        setState('error');
+        showErrorNotice('AudioContext Unavailable', 'Could not create microphone AudioContext.', false);
+      }
       return false;
     }
-    if (inputCtx.state === 'suspended') {
+    if (inputCtx.state === 'suspended' || inputCtx.state === 'interrupted') {
       await inputCtx.resume().catch(() => {});
     }
+    audioDebug('AudioContext initialized', { context: 'input', state: inputCtx.state, sampleRate: inputCtx.sampleRate });
+
     micSrc = inputCtx.createMediaStreamSource(stream);
     micGain = inputCtx.createGain();
     micGain.gain.value = +$('ms').value;
@@ -1400,7 +2509,8 @@ async function initMic(opts = {}) {
         micProc = new AudioWorkletNode(inputCtx, 'mic-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
         micProc.port.onmessage = (ev) => sendMicChunk(ev.data);
         useWorklet = true;
-      } catch {
+      } catch (workletErr) {
+        audioDebug('AudioWorklet fallback to ScriptProcessor', { error: workletErr?.message });
         micProc = null;
       }
     }
@@ -1423,10 +2533,14 @@ async function initMic(opts = {}) {
     micPending = false;
     if (!silent) clearErrorNotice();
     return true;
-  } catch {
+  } catch (micErr) {
     micPending = false;
+    audioDebug('Microphone init failed', { error: micErr?.name || micErr?.message });
     if (micTesting) stopMicTest();
-    if (!silent) showErrorNotice('Microphone Blocked', UI.micErr, true);
+    if (!silent) {
+      setState('error');
+      showErrorNotice('Microphone Blocked', UI.micErr, true);
+    }
     return false;
   }
 }
@@ -1495,7 +2609,7 @@ function scheduleReconnect(reasonMsg) {
   reconnectAttempts++;
   const delay = Math.min(8000, 900 * Math.pow(2, reconnectAttempts - 1));
   setConnStatus('connecting', 'Reconnecting (' + reconnectAttempts + '/' + MAX_RECONNECTS + ')');
-  $('hint').textContent = reasonMsg || UI.reconnecting;
+  setHintText(reasonMsg || UI.reconnecting, true);
   setState('connecting');
   clearTimeout(reconnectTimer);
   reconnectTimer = setTimeout(() => {
@@ -1505,21 +2619,40 @@ function scheduleReconnect(reasonMsg) {
 
 let sessionClientId = '';
 function getClientId() {
+  const uuidRe = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const make = () => {
     const b = crypto.getRandomValues(new Uint8Array(16));
     const x = [...b].map((v) => v.toString(16).padStart(2, '0')).join('');
     return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20);
   };
-  try {
-    let id = localStorage.getItem('ultron_client_id') || '';
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
-      id = make();
-      localStorage.setItem('ultron_client_id', id);
+  const readCookie = () => {
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)ultron_cid=([0-9a-f-]{36})(?:;|$)/i);
+      return m && uuidRe.test(m[1]) ? m[1].toLowerCase() : '';
+    } catch {
+      return '';
     }
-    return id;
-  } catch {
-    return sessionClientId || (sessionClientId = make());
-  }
+  };
+  const writeCookie = (id) => {
+    try {
+      document.cookie = 'ultron_cid=' + id + '; Path=/; Max-Age=31536000; SameSite=Lax';
+    } catch {}
+  };
+
+  let id = '';
+  try {
+    const stored = localStorage.getItem('ultron_client_id') || '';
+    if (uuidRe.test(stored)) id = stored.toLowerCase();
+  } catch {}
+  if (!id) id = readCookie();
+  if (!id && sessionClientId && uuidRe.test(sessionClientId)) id = sessionClientId;
+  if (!id) id = make();
+  sessionClientId = id;
+  try {
+    localStorage.setItem('ultron_client_id', id);
+  } catch {}
+  writeCookie(id);
+  return id;
 }
 
 function connectLive(resume = false) {
@@ -1575,8 +2708,8 @@ function connectLive(resume = false) {
         reconnectAttempts = 0;
         clearErrorNotice();
         setConnStatus('live', 'Live · Connected');
-        $('hint').textContent = UI.hintIdle;
-        if (activeSources.size === 0 && !ttsSpeaking) setState('listening');
+        setHintText(UI.hintIdle, true);
+        if (activeSources.size === 0 && audioQueue.length === 0) setState('listening');
         if (readyCuePending && !muted) {
           readyCuePending = false;
           playCue('ready');
@@ -1591,7 +2724,7 @@ function connectLive(resume = false) {
     if (msg.type === 'input_transcript' && msg.text) {
       userTurnBuffer = (userTurnBuffer + ' ' + msg.text).trim();
       updateLiveCaptions();
-      if (activeSources.size === 0 && !ttsSpeaking && callActive) setState('thinking');
+      if (activeSources.size === 0 && audioQueue.length === 0 && callActive) setState('thinking');
       return;
     }
 
@@ -1604,10 +2737,6 @@ function connectLive(resume = false) {
       turnCompleteFlag = false;
       modelTurnBuffer = joinSpeechText(modelTurnBuffer, msg.text);
       updateLiveCaptions();
-      if (isWebSpeechActive()) {
-        ttsPendingText = joinSpeechText(ttsPendingText, msg.text);
-        flushSpeechStream(false);
-      }
       return;
     }
 
@@ -1618,19 +2747,20 @@ function connectLive(resume = false) {
         userTurnBuffer = '';
       }
       turnAudioReceived = true;
-      if (!isWebSpeechActive()) {
-        playPcm24kChunk(msg.audio);
-      }
+      enqueueAudioChunk(msg);
       return;
     }
 
     if (msg.type === 'interrupted') {
       stopPlayback();
+      freezeCaptionsTypewriter();
       if (modelTurnBuffer) {
         pushHistory('model', modelTurnBuffer);
         modelTurnBuffer = '';
       }
       turnAudioReceived = false;
+      turnAudioChunks = 0;
+      turnAudioBytes = 0;
       if (callActive) setState('listening');
       return;
     }
@@ -1647,13 +2777,20 @@ function connectLive(resume = false) {
         pushHistory('model', modelTurnBuffer);
         modelTurnBuffer = '';
       }
-      if (isWebSpeechActive()) {
-        flushSpeechStream(true);
-      } else if (!turnAudioReceived && activeSources.size === 0 && fullReply && speechSynth) {
-        enqueueSpeech(fullReply);
+      audioDebug('Turn complete', {
+        turnId: msg.turnId,
+        audioReceived: turnAudioReceived,
+        audioChunks: turnAudioChunks,
+        audioBytes: turnAudioBytes,
+        serverChunks: msg.audioChunksInTurn,
+      });
+      if (!turnAudioReceived && fullReply && fullReply.trim().length > 0) {
+        showErrorNotice('No Audio Received', 'Gemini responded with text, but no audio stream was received for that turn.', true);
       }
       turnAudioReceived = false;
-      if (activeSources.size === 0 && !ttsSpeaking && !ttsQueue.length && callActive) {
+      turnAudioChunks = 0;
+      turnAudioBytes = 0;
+      if (activeSources.size === 0 && audioQueue.length === 0 && !queuePumpActive && callActive) {
         setState('listening');
       } else {
         updateControls();
@@ -1692,7 +2829,7 @@ function connectLive(resume = false) {
 
     if (msg.type === 'expiring') {
       setConnStatus('connecting', 'Refreshing…');
-      $('hint').textContent = UI.expiring;
+      setHintText(UI.expiring, true);
       setTimeout(() => {
         if (callActive) connectLive(true);
       }, 600);
@@ -1712,7 +2849,7 @@ function connectLive(resume = false) {
         stopMic();
         stopPlayback();
         closeSocket();
-        setState('idle');
+        setState('error');
         setConnStatus('error', 'Session Closed');
         const info = classifyClientError('Session Closed', msg.reason || 'Gemini Live session closed.');
         showErrorNotice(info.title, info.msg, info.retry);
@@ -1731,7 +2868,7 @@ function connectLive(resume = false) {
         stopMic();
         stopPlayback();
         closeSocket();
-        setState('idle');
+        setState('error');
         setConnStatus('error', msg.code === 'NO_API_KEY' ? 'API Key Needed' : 'Error');
         const info = classifyClientError('Live Service Error', msg.message);
         showErrorNotice(info.title, info.msg, info.retry);
@@ -1770,7 +2907,11 @@ function syncWakeUI() {
   }
   const wwLabel = $('wwLabel');
   if (wwLabel) {
-    wwLabel.textContent = supported ? 'Wake Word (“Ultron”)' : 'Wake Word (Unsupported)';
+    wwLabel.textContent = 'Wake Word (“Ultron”)';
+  }
+  const wwDesc = $('wwDesc');
+  if (wwDesc) {
+    wwDesc.textContent = supported ? 'Hands-free activation on standby' : 'Speech recognition unavailable in this browser';
   }
   if (!callActive && CUR_STATE === 'idle') {
     const wakeActiveIdle = wakeWordEnabled && wakeRunning;
@@ -1800,17 +2941,17 @@ function stopWakeDetector() {
 
 function scheduleWakeRestart(delayMs = 350) {
   clearTimeout(wakeRestartTimer);
-  if (!wakeWordEnabled || !SpeechRecognitionCtor || callActive || micTesting || wakeNeedsGesture) return;
+  if (!wakeWordEnabled || !SpeechRecognitionCtor || callActive || micTesting || chatDictating || wakeNeedsGesture) return;
   wakeRestartTimer = setTimeout(() => {
     wakeRestartTimer = null;
-    if (wakeWordEnabled && !callActive && !micTesting && !wakeNeedsGesture) {
+    if (wakeWordEnabled && !callActive && !micTesting && !chatDictating && !wakeNeedsGesture) {
       startWakeDetector(false);
     }
   }, delayMs);
 }
 
 function startWakeDetector(fromUserGesture = false) {
-  if (!SpeechRecognitionCtor || !wakeWordEnabled || callActive || micTesting) return;
+  if (!SpeechRecognitionCtor || !wakeWordEnabled || callActive || micTesting || chatDictating) return;
   if (wakeRec) return;
 
   const rec = new SpeechRecognitionCtor();
@@ -1919,7 +3060,7 @@ function setWakeWordEnabled(enabled, fromUserGesture = false) {
   clearErrorNotice();
   save();
   if (wakeWordEnabled) {
-    if (!callActive && !micTesting) startWakeDetector(fromUserGesture);
+    if (!callActive && !micTesting && !chatDictating) startWakeDetector(fromUserGesture);
   } else {
     stopWakeDetector();
     if (!callActive && !micTesting) stopMic();
@@ -1927,8 +3068,153 @@ function setWakeWordEnabled(enabled, fromUserGesture = false) {
   syncWakeUI();
 }
 
+function stopChatDictation({ restoreWake = true } = {}) {
+  const rec = chatRec;
+  chatRec = null;
+  const wasDictating = chatDictating;
+  chatDictating = false;
+  if (rec) {
+    try {
+      rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
+      rec.stop();
+    } catch {
+      try { rec.abort(); } catch {}
+    }
+  }
+  if (!callActive && !chatSending && wasDictating) {
+    setState('idle');
+  } else {
+    updateControls();
+  }
+  if (restoreWake && wakeWordEnabled && !callActive && !micTesting && !wakeNeedsGesture) {
+    scheduleWakeRestart(350);
+  }
+}
+
+function startChatDictation() {
+  if (callActive) return;
+  if (!SpeechRecognitionCtor) {
+    showErrorNotice(
+      'Speech Input Unavailable',
+      'Web Speech API voice input is not supported in this browser. Try Chrome or Edge, or type your query.',
+      false
+    );
+    return;
+  }
+  if (chatDictating || chatRec) {
+    stopChatDictation();
+    return;
+  }
+
+  clearErrorNotice();
+  stopWakeDetector();
+  if (micTesting) stopMicTest();
+
+  const inputEl = $('chatInput');
+  chatDictationBase = String(inputEl?.value || '').trim();
+  chatDictationHadResult = false;
+
+  const rec = new SpeechRecognitionCtor();
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.lang = 'en-US';
+  rec.maxAlternatives = 1;
+  chatRec = rec;
+
+  rec.onstart = () => {
+    if (chatRec !== rec) return;
+    chatDictating = true;
+    playCue('start');
+    setState('listening');
+    setHintText('Listening via Web Speech API · Speak your query…', false);
+    updateControls();
+  };
+
+  rec.onresult = (ev) => {
+    if (chatRec !== rec || callActive) return;
+    let finalSeg = '';
+    let interimSeg = '';
+    for (let i = 0; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const txt = String(res?.[0]?.transcript || '').trim();
+      if (!txt) continue;
+      if (res.isFinal) finalSeg += (finalSeg ? ' ' : '') + txt;
+      else interimSeg += (interimSeg ? ' ' : '') + txt;
+    }
+    const spoken = [finalSeg, interimSeg].filter(Boolean).join(' ').trim();
+    if (spoken && inputEl) {
+      chatDictationHadResult = true;
+      inputEl.value = [chatDictationBase, spoken].filter(Boolean).join(' ');
+      updateControls();
+    }
+  };
+
+  rec.onerror = (ev) => {
+    if (chatRec !== rec) return;
+    const err = ev?.error || 'unknown';
+    chatRec = null;
+    chatDictating = false;
+    if (!callActive && !chatSending) setState('idle');
+    updateControls();
+
+    if (err === 'aborted') return;
+    if (err === 'no-speech') {
+      setHintText('No speech detected — tap the mic in the chat bar to try again.', false);
+    } else if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
+      showErrorNotice('Microphone Permission Required', UI.micErr, true);
+    } else if (err === 'network') {
+      showErrorNotice('Speech Service Error', 'Web Speech API could not reach the speech recognition service. Check your connection or type your query.', true);
+    } else {
+      showErrorNotice('Speech Input Error', 'Could not recognize speech (' + err + '). Please try again or type your query.', true);
+    }
+    if (wakeWordEnabled && !callActive && !micTesting && !wakeNeedsGesture) {
+      scheduleWakeRestart(400);
+    }
+  };
+
+  rec.onend = () => {
+    if (chatRec !== rec) return;
+    chatRec = null;
+    chatDictating = false;
+    if (!callActive && !chatSending) setState('idle');
+    updateControls();
+    if (chatDictationHadResult && inputEl && inputEl.value.trim()) {
+      inputEl.focus();
+      try {
+        const len = inputEl.value.length;
+        inputEl.setSelectionRange(len, len);
+      } catch {}
+    }
+    if (wakeWordEnabled && !callActive && !micTesting && !wakeNeedsGesture) {
+      scheduleWakeRestart(350);
+    }
+  };
+
+  try {
+    rec.start();
+  } catch (err) {
+    chatRec = null;
+    chatDictating = false;
+    updateControls();
+    showErrorNotice('Speech Input Error', err?.message || 'Unable to start voice dictation.', true);
+  }
+}
+
+function toggleChatDictation() {
+  if (callActive) {
+    toggleMute();
+    return;
+  }
+  if (chatDictating || chatRec) {
+    stopChatDictation();
+  } else {
+    startChatDictation();
+  }
+}
+
 async function startCall() {
   if (callActive) return;
+  stopChatDictation({ restoreWake: false });
   stopWakeDetector();
   callActive = true;
   hasDropped = false;
@@ -1937,10 +3223,19 @@ async function startCall() {
   reconnectAttempts = 0;
   userTurnBuffer = '';
   modelTurnBuffer = '';
+  resetCaptionsTypewriter();
   turnAudioReceived = false;
+  turnAudioChunks = 0;
+  turnAudioBytes = 0;
   clearErrorNotice();
-  ensureOutputAudio();
-  warmSpeech();
+
+  // Initialize & unlock AudioContext synchronously inside user gesture
+  const out = await initializeAudio();
+  if (!out) {
+    callActive = false;
+    readyCuePending = false;
+    return;
+  }
   playCue('start');
   setConnStatus('connecting', 'Connecting…');
   setState('connecting');
@@ -1950,9 +3245,12 @@ async function startCall() {
     callActive = false;
     readyCuePending = false;
     setConnStatus('error', 'Mic Blocked');
-    setState('idle');
+    setState('error');
     return;
   }
+
+  // Re-resume output AudioContext after getUserMedia (critical on Android Chrome)
+  await initializeAudio();
   connectLive(false);
 }
 
@@ -1965,6 +3263,10 @@ function endCall() {
   muted = false;
   userTurnBuffer = '';
   modelTurnBuffer = '';
+  resetCaptionsTypewriter();
+  turnAudioReceived = false;
+  turnAudioChunks = 0;
+  turnAudioBytes = 0;
   hideConfirm();
   closeSocket(true);
   stopPlayback();
@@ -1977,6 +3279,7 @@ function endCall() {
 
 function toggleMute() {
   if (!callActive) return;
+  initializeAudio();
   muted = !muted;
   playCue(muted ? 'mute' : 'unmute');
   if (CUR_STATE === 'listening') setState('listening');
@@ -1985,13 +3288,15 @@ function toggleMute() {
 
 function interruptSpeaking() {
   if (!callActive) return;
+  initializeAudio();
   stopPlayback();
   setState(liveReady ? 'listening' : 'connecting');
   playCue('unmute');
 }
 
-function reconnectCall() {
+async function reconnectCall() {
   clearErrorNotice();
+  await initializeAudio();
   if (!callActive) {
     startCall();
     return;
@@ -2000,6 +3305,11 @@ function reconnectCall() {
   reconnectAttempts = 0;
   stopPlayback();
   playCue('start');
+  if (!micReady) {
+    const ok = await initMic();
+    if (!ok) return;
+    await initializeAudio();
+  }
   connectLive(true);
 }
 
@@ -2019,25 +3329,23 @@ function syncMicUI() {
   });
 }
 
+function syncVoiceUI() {
+  document.querySelectorAll('#voiceGrid .voice-chip').forEach((btn) => {
+    const active = btn.dataset.voice === VOICE;
+    btn.classList.toggle('on', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+}
+
 function syncTtsUI() {
-  if (!speechSynth) {
-    TTS_MODE = 'native';
-    const opt = $('ttsMode').querySelector('option[value="webspeech"]');
-    if (opt) opt.disabled = true;
-  }
-  $('ttsMode').value = TTS_MODE;
-  const wsOn = TTS_MODE === 'webspeech';
-  $('wsVoiceBlk').style.display = wsOn ? 'block' : 'none';
-  $('liveVoiceBlk').style.display = wsOn ? 'none' : 'block';
-  $('wsRate').value = String(WS_RATE);
-  $('wsRateV').textContent = WS_RATE.toFixed(2).replace(/0$/, '') + '×';
+  TTS_MODE = 'native';
 }
 
 function save() {
   try {
     localStorage.setItem('ultron_live_v1', JSON.stringify({
       VOICE,
-      TTS_MODE,
+      TTS_MODE: 'native',
       WS_VOICE,
       WS_RATE,
       ms: $('ms').value,
@@ -2056,11 +3364,8 @@ function load() {
     if (o && typeof o === 'object') {
       if (o.VOICE && ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir'].includes(o.VOICE)) {
         VOICE = o.VOICE;
-        $('vs').value = VOICE;
       }
-      if ((o.TTS_MODE === 'webspeech' && speechSynth) || o.TTS_MODE === 'native') {
-        TTS_MODE = o.TTS_MODE;
-      }
+      TTS_MODE = 'native';
       if (typeof o.WS_VOICE === 'string') WS_VOICE = o.WS_VOICE;
       if (o.WS_RATE != null) WS_RATE = Math.min(1.4, Math.max(0.8, Number(o.WS_RATE) || 1.0));
       if (o.ms != null) $('ms').value = String(Math.min(2.5, Math.max(0.5, Number(o.ms) || 1)));
@@ -2073,6 +3378,7 @@ function load() {
   loadHistoryStorage();
   loadSpeechVoices();
   syncTtsUI();
+  syncVoiceUI();
   syncMicUI();
   setState(CUR_STATE);
   syncWakeUI();
@@ -2095,23 +3401,36 @@ function load() {
   }
 }
 
-$('ttsMode').onchange = (e) => {
-  TTS_MODE = e.target.value;
-  stopPlayback();
-  if (callActive) setState(liveReady ? 'listening' : 'connecting');
-  syncTtsUI();
+document.querySelectorAll('#voiceGrid .voice-chip').forEach((btn) => {
+  btn.onclick = () => {
+    const nextVoice = btn.dataset.voice;
+    if (!nextVoice || nextVoice === VOICE) return;
+    VOICE = nextVoice;
+    syncVoiceUI();
+    save();
+    if (callActive) connectLive(false);
+  };
+});
+
+$('resetAudioBtn').onclick = () => {
+  const voiceChanged = VOICE !== 'Zephyr';
+  const nfChanged = !$('nf').classList.contains('on');
+  VOICE = 'Zephyr';
+  $('ms').value = '1';
+  $('nt').value = '0.012';
+  $('nf').classList.add('on');
+  $('nf').setAttribute('aria-pressed', 'true');
+  $('sc').classList.add('on');
+  $('sc').setAttribute('aria-pressed', 'true');
+  syncVoiceUI();
+  syncMicUI();
   save();
-};
-$('wsVoice').onchange = (e) => { WS_VOICE = e.target.value; save(); };
-$('wsRate').oninput = (e) => {
-  WS_RATE = Math.min(1.4, Math.max(0.8, Number(e.target.value) || 1.0));
-  $('wsRateV').textContent = WS_RATE.toFixed(2).replace(/0$/, '') + '×';
-  save();
-};
-$('vs').onchange = (e) => {
-  VOICE = e.target.value;
-  save();
-  if (callActive) connectLive(false);
+  if (nfChanged && micReady) {
+    const forWakeOnly = wakeWordEnabled && !callActive && !micTesting;
+    stopMic();
+    initMic({ forWake: forWakeOnly, silent: forWakeOnly });
+  }
+  if (voiceChanged && callActive) connectLive(false);
 };
 document.querySelectorAll('#apre button').forEach((b) => {
   b.onclick = () => {
@@ -2145,6 +3464,7 @@ $('ww').onclick = () => {
 $('micb').onclick = () => {
   if (micTesting) stopMicTest();
   else {
+    stopChatDictation({ restoreWake: false });
     stopWakeDetector();
     micTesting = true;
     $('micb').classList.add('on');
@@ -2154,11 +3474,23 @@ $('micb').onclick = () => {
   }
 };
 
+function switchDrawerTab(tab) {
+  const isHist = tab === 'history';
+  $('tabSettingsBtn').classList.toggle('on', !isHist);
+  $('tabSettingsBtn').setAttribute('aria-selected', String(!isHist));
+  $('tabHistoryBtn').classList.toggle('on', isHist);
+  $('tabHistoryBtn').setAttribute('aria-selected', String(isHist));
+  $('tabSettings').classList.toggle('on', !isHist);
+  $('tabHistory').classList.toggle('on', isHist);
+  if (isHist) {
+    stopMicTest();
+    renderHistory();
+  }
+}
+
 function closeDrawers() {
   $('sheet').classList.remove('on');
   $('gear').classList.remove('on');
-  $('histSheet').classList.remove('on');
-  $('histBtn').classList.remove('on');
   stopMicTest();
 }
 
@@ -2169,20 +3501,12 @@ $('gear').onclick = (e) => {
   if (willOpen) {
     $('sheet').classList.add('on');
     $('gear').classList.add('on');
+    if ($('tabHistory').classList.contains('on')) renderHistory();
   }
 };
 $('closeSheetBtn').onclick = closeDrawers;
-
-$('histBtn').onclick = (e) => {
-  e.stopPropagation();
-  const willOpen = !$('histSheet').classList.contains('on');
-  closeDrawers();
-  if (willOpen) {
-    $('histSheet').classList.add('on');
-    $('histBtn').classList.add('on');
-    renderHistory();
-  }
-};
+$('tabSettingsBtn').onclick = () => switchDrawerTab('settings');
+$('tabHistoryBtn').onclick = () => switchDrawerTab('history');
 
 $('copyHistBtn').onclick = async () => {
   if (!sessionHistory.length || !navigator.clipboard) return;
@@ -2195,28 +3519,57 @@ $('copyHistBtn').onclick = async () => {
 };
 
 $('clearHistBtn').onclick = () => {
+  historyClearedLocally = true;
+  clearTimeout(historySyncTimer);
+  historySyncTimer = null;
   sessionHistory.length = 0;
   lastUserCaption = '';
-  saveHistoryStorage();
+  saveLocalHistoryOnly();
   renderHistory();
-  $('heard').innerHTML = '';
+  resetCaptionsTypewriter();
+  const cid = getClientId();
+  if (cid) {
+    fetch('/api/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({ clientId: cid, action: 'clear' }),
+    }).catch(() => {});
+  }
 };
 
+function flushPendingHistoryOnUnload() {
+  if (userTurnBuffer) {
+    pushHistory('user', userTurnBuffer);
+    userTurnBuffer = '';
+  }
+  if (modelTurnBuffer) {
+    pushHistory('model', modelTurnBuffer);
+    modelTurnBuffer = '';
+  }
+  if (sessionHistory.length || historySyncTimer) {
+    saveHistoryStorage({ immediate: true, keepalive: true });
+  }
+}
+window.addEventListener('pagehide', flushPendingHistoryOnUnload);
+window.addEventListener('beforeunload', flushPendingHistoryOnUnload);
+
 document.addEventListener('click', (e) => {
-  if (
-    !$('sheet').contains(e.target) && !$('gear').contains(e.target) &&
-    !$('histSheet').contains(e.target) && !$('histBtn').contains(e.target)
-  ) {
+  if (!$('sheet').contains(e.target) && !$('gear').contains(e.target)) {
     closeDrawers();
   }
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && chatDictating) {
+    stopChatDictation();
+    return;
+  }
   if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.key === 'Escape') {
-    if ($('sheet').classList.contains('on') || $('histSheet').classList.contains('on')) {
+    if ($('sheet').classList.contains('on')) {
       closeDrawers();
-    } else if (callActive && (CUR_STATE === 'speaking' || activeSources.size > 0 || ttsSpeaking)) {
+    } else if (callActive && (CUR_STATE === 'speaking' || activeSources.size > 0 || audioQueue.length > 0)) {
       interruptSpeaking();
     }
   } else if ((e.key === 'm' || e.key === 'M') && callActive) {
@@ -2225,15 +3578,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 core.onclick = () => {
-  if (!callActive) {
-    startCall();
-  } else if (CUR_STATE === 'speaking' || activeSources.size > 0 || ttsSpeaking) {
-    interruptSpeaking();
+  if (callActive) {
+    endCall();
+    return;
   }
+  initializeAudio();
+  startCall();
 };
-$('callb').onclick = () => (callActive ? endCall() : startCall());
-$('muteb').onclick = toggleMute;
-$('reconn').onclick = reconnectCall;
+$('chatForm').onsubmit = sendChatMessage;
+$('chatInput').oninput = updateControls;
+$('chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+});
+$('chatMic').onclick = () => (callActive ? toggleMute() : toggleChatDictation());
 $('errRetry').onclick = reconnectCall;
 $('errDismiss').onclick = clearErrorNotice;
 
@@ -2266,8 +3626,9 @@ window.addEventListener('offline', () => {
   }
 });
 
-const resumeWakeOnGesture = () => {
-  if (wakeWordEnabled && wakeNeedsGesture && !callActive && !micTesting) {
+const resumeWakeOnGesture = (e) => {
+  if (e && e.target && ($('chatMic') === e.target || $('chatMic').contains(e.target))) return;
+  if (wakeWordEnabled && wakeNeedsGesture && !callActive && !micTesting && !chatDictating) {
     wakeNeedsGesture = false;
     startWakeDetector(true);
   }
@@ -2296,27 +3657,6 @@ function updateStateBars(lvl) {
 function sampleLiveAudio() {
   const thr = +$('nt').value;
   const wakeActiveIdle = !callActive && !micTesting && wakeWordEnabled && wakeRunning;
-
-  if (CUR_STATE === 'speaking' && ttsSpeaking && activeSources.size === 0) {
-    const nowSec = performance.now() / 1000;
-    ttsPulse *= 0.89;
-    const cadence = Math.max(0, 0.32 + 0.24 * Math.sin(nowSec * 14) + 0.14 * Math.sin(nowSec * 23));
-    const synthInt = Math.min(1, cadence * 0.55 + ttsPulse * 0.65);
-    AMP = Math.max(AMP, synthInt);
-    VIZ_INT += (synthInt - VIZ_INT) * 0.34;
-    PITCH += (0.45 + 0.2 * Math.sin(nowSec * 7) - PITCH) * 0.2;
-    for (let i = 0; i < VIZ_N; i++) {
-      const form = 0.5 + 0.5 * Math.sin(nowSec * 11 + i * 0.42);
-      const val = Math.min(1, synthInt * (0.45 + 0.65 * form));
-      VIZ_BARS[i] += (val - VIZ_BARS[i]) * 0.35;
-    }
-    for (let i = 0; i < VIZ_WN; i++) {
-      const wv = Math.sin(nowSec * 18 + i * 0.38) * Math.cos(nowSec * 7 - i * 0.14) * synthInt * 0.9;
-      VIZ_WAVE[i] += (wv - VIZ_WAVE[i]) * 0.4;
-    }
-    updateStateBars(VIZ_INT);
-    return;
-  }
 
   if (CUR_STATE === 'speaking' && outAn && outBuf && outFreq) {
     outAn.getFloatTimeDomainData(outBuf);
@@ -2642,70 +3982,341 @@ function draw(ts) {
   cx.save();
   cx.globalCompositeOperation = 'source-over';
   cx.globalAlpha = 1;
-  const mw = R * 0.15;
-  const mh = R * 0.155;
-  const mg = cx.createLinearGradient(0, -mh, 0, mh);
-  mg.addColorStop(0, '#ffffff');
-  mg.addColorStop(0.58, '#ffd0d5');
-  mg.addColorStop(1, '#ff5a69');
-  cx.lineCap = 'round';
-  cx.lineJoin = 'round';
+
+  // Refined ULTRON Crest Emblem
+  const cw = R * 0.205;
+  const ch = R * 0.245;
+  const isMutedState = muted && cur === 'listening';
+  const wakeArmedState = cur === 'idle' && wakeWordEnabled && wakeRunning && !callActive;
+  const opticLvl = Math.min(1, AMP * 0.8 + VIZ_INT * 0.65);
+  const accentCol = isMutedState ? '#f59e0b' : wakeArmedState ? '#22c55e' : '#ff2a3d';
+  const accentSoft = isMutedState ? '#fde68a' : wakeArmedState ? '#86efac' : '#ff8a96';
+
+  // Obsidian beveled armor crest
   cx.beginPath();
-  cx.moveTo(-mw, mh);
-  cx.lineTo(-mw, -mh);
-  cx.lineTo(0, mh * 0.22);
-  cx.lineTo(mw, -mh);
-  cx.lineTo(mw, mh);
+  cx.moveTo(0, -ch * 0.68);
+  cx.lineTo(cw * 0.34, -ch * 0.96);
+  cx.lineTo(cw * 0.96, -ch * 0.54);
+  cx.lineTo(cw * 0.82, ch * 0.34);
+  cx.lineTo(0, ch * 0.98);
+  cx.lineTo(-cw * 0.82, ch * 0.34);
+  cx.lineTo(-cw * 0.96, -ch * 0.54);
+  cx.lineTo(-cw * 0.34, -ch * 0.96);
+  cx.closePath();
+
+  const shieldBg = cx.createLinearGradient(0, -ch, 0, ch);
+  shieldBg.addColorStop(0, 'rgba(22,8,12,.92)');
+  shieldBg.addColorStop(1, 'rgba(6,4,7,.94)');
+  cx.fillStyle = shieldBg;
+  cx.shadowColor = 'rgba(0,0,0,.78)';
+  cx.shadowBlur = R * 0.08;
+  cx.fill();
+
+  const rimGrad = cx.createLinearGradient(0, -ch, 0, ch);
+  rimGrad.addColorStop(0, '#ffffff');
+  rimGrad.addColorStop(0.5, '#ffd4d9');
+  rimGrad.addColorStop(1, accentCol);
+  cx.lineJoin = 'round';
+  cx.lineCap = 'round';
+  cx.shadowColor = accentCol;
+  cx.shadowBlur = R * (0.08 + 0.06 * K.speaking + 0.04 * K.thinking + 0.03 * opticLvl);
+  cx.strokeStyle = rimGrad;
+  cx.lineWidth = R * 0.022;
+  cx.stroke();
+
+  // Inner hairline temple contours
   cx.shadowBlur = 0;
-  cx.strokeStyle = 'rgba(10,4,8,.78)';
-  cx.lineWidth = R * 0.088;
+  cx.strokeStyle = 'rgba(255,255,255,.16)';
+  cx.lineWidth = R * 0.008;
+  cx.beginPath();
+  cx.moveTo(-cw * 0.66, ch * 0.25);
+  cx.lineTo(-cw * 0.36, ch * 0.56);
+  cx.moveTo(cw * 0.66, ch * 0.25);
+  cx.lineTo(cw * 0.36, ch * 0.56);
   cx.stroke();
-  cx.shadowColor = 'rgba(255,42,61,.9)';
-  cx.shadowBlur = R * (0.10 + 0.06 * K.speaking + 0.04 * K.thinking);
-  cx.strokeStyle = mg;
-  cx.lineWidth = R * 0.05;
+
+  // Twin armored brow ridges
+  const browGrad = cx.createLinearGradient(0, -ch * 0.45, 0, 0);
+  browGrad.addColorStop(0, '#ffffff');
+  browGrad.addColorStop(1, '#ffd0d6');
+  cx.fillStyle = browGrad;
+  for (const s of [-1, 1]) {
+    cx.beginPath();
+    cx.moveTo(s * cw * 0.78, -ch * 0.30);
+    cx.lineTo(s * cw * 0.14, -ch * 0.04);
+    cx.lineTo(s * cw * 0.28, ch * 0.07);
+    cx.lineTo(s * cw * 0.72, -ch * 0.12);
+    cx.closePath();
+    cx.fill();
+  }
+
+  // Glowing cybernetic optic slits
+  cx.shadowColor = accentCol;
+  cx.shadowBlur = R * (0.06 + 0.06 * opticLvl + 0.05 * K.speaking);
+  cx.fillStyle = K.speaking > 0.25 || K.thinking > 0.25 ? '#fff2f4' : accentCol;
+  for (const s of [-1, 1]) {
+    cx.beginPath();
+    cx.moveTo(s * cw * 0.65, -ch * 0.05);
+    cx.lineTo(s * cw * 0.22, ch * 0.10);
+    cx.lineTo(s * cw * 0.32, ch * 0.21);
+    cx.lineTo(s * cw * 0.60, ch * 0.07);
+    cx.closePath();
+    cx.fill();
+  }
+
+  // Lower mandible vocal core bars (react smoothly to live speech energy)
+  const barStroke = K.speaking > 0.2 ? '#ffffff' : accentSoft;
+  cx.strokeStyle = barStroke;
+  cx.lineWidth = R * 0.021;
+  cx.beginPath();
+  cx.moveTo(0, ch * (0.28 - 0.04 * opticLvl));
+  cx.lineTo(0, ch * (0.68 + 0.05 * opticLvl));
+  cx.moveTo(-cw * 0.28, ch * (0.37 - 0.04 * opticLvl));
+  cx.lineTo(-cw * 0.28, ch * (0.55 + 0.10 * opticLvl));
+  cx.moveTo(cw * 0.28, ch * (0.37 - 0.04 * opticLvl));
+  cx.lineTo(cw * 0.28, ch * (0.55 + 0.10 * opticLvl));
   cx.stroke();
+
   cx.restore();
   cx.globalAlpha = 1;
 }
 
+// ==========================================
+// Cosmic Starfield & Meteor System
+// ==========================================
 const bg = $('bg');
 const bx = bg.getContext('2d');
-let PS = [];
+
+let stars = [];
+let meteors = [];
+let nextMeteorTime = 0;
+let lastBgTs = 0;
+
+function createStar(randomizeY = true) {
+  // Layer 0: distant (55%), Layer 1: mid (32%), Layer 2: near (13%)
+  const roll = Math.random();
+  const layer = roll < 0.55 ? 0 : roll < 0.87 ? 1 : 2;
+
+  // Star size in CSS pixels
+  const size = layer === 0
+    ? (Math.random() * 0.45 + 0.4)
+    : layer === 1
+      ? (Math.random() * 0.55 + 0.85)
+      : (Math.random() * 0.75 + 1.4);
+
+  // Base opacity
+  const baseAlpha = layer === 0
+    ? (Math.random() * 0.32 + 0.22)
+    : layer === 1
+      ? (Math.random() * 0.38 + 0.38)
+      : (Math.random() * 0.35 + 0.62);
+
+  // Deep-space drift speed (normalized coordinates per second, drifting slowly upward-left)
+  const speed = layer === 0
+    ? (Math.random() * 0.0016 + 0.001)
+    : layer === 1
+      ? (Math.random() * 0.0032 + 0.0022)
+      : (Math.random() * 0.0055 + 0.004);
+  const angle = -Math.PI * 0.62 + (Math.random() - 0.5) * 0.26;
+  const vx = Math.cos(angle) * speed;
+  const vy = Math.sin(angle) * speed;
+
+  // Gentle twinkling characteristics
+  const twinkleSpeed = Math.random() * 2.2 + 0.85; // rad / sec
+  const twinklePhase = Math.random() * Math.PI * 2;
+  const twinkleDepth = Math.random() * 0.36 + 0.22;
+
+  // Star palette: 78% diamond white, 14% soft silver/dim grey, 8% ULTRON crimson/ruby
+  const colRoll = Math.random();
+  const color = colRoll < 0.78
+    ? '245,248,255'
+    : colRoll < 0.92
+      ? '212,220,232'
+      : '255,68,88';
+
+  return {
+    x: Math.random(),
+    y: randomizeY ? Math.random() : 1.02,
+    size,
+    layer,
+    baseAlpha,
+    vx,
+    vy,
+    twinkleSpeed,
+    twinklePhase,
+    twinkleDepth,
+    color,
+    hasGlow: layer === 2 && Math.random() < 0.45,
+  };
+}
+
+function initStarfield() {
+  const targetCount = Math.min(360, Math.max(160, Math.round((innerWidth * innerHeight) / 3800)));
+  if (stars.length === 0) {
+    stars = Array.from({ length: targetCount }, () => createStar(true));
+  } else if (stars.length < targetCount) {
+    while (stars.length < targetCount) stars.push(createStar(true));
+  } else if (stars.length > targetCount) {
+    stars.length = targetCount;
+  }
+}
+
+function spawnMeteor(ts) {
+  const w = bg.width;
+  const h = bg.height;
+  if (!w || !h) return;
+  const fromTop = Math.random() < 0.65;
+  const startX = fromTop ? Math.random() * w * 0.85 : w + 20;
+  const startY = fromTop ? -20 : Math.random() * h * 0.5;
+  const angle = Math.PI * 0.74 + (Math.random() - 0.5) * 0.28; // down-left trajectory
+  const speed = (Math.random() * 520 + 620) * DPR; // px per second
+  const length = (Math.random() * 80 + 70) * DPR;
+  const maxLife = Math.random() * 0.45 + 0.65; // seconds
+  const isRed = Math.random() < 0.32;
+  const color = isRed ? '255,62,82' : '255,242,246';
+
+  meteors.push({
+    x: startX,
+    y: startY,
+    dx: Math.cos(angle),
+    dy: Math.sin(angle),
+    speed,
+    length,
+    age: 0,
+    maxLife,
+    color,
+  });
+}
+
 function bgr() {
   bg.width = innerWidth * DPR;
   bg.height = innerHeight * DPR;
-  PS = Array.from({ length: 55 }, () => {
-    const s = Math.random() * 1.6 + 0.4;
-    return { x: Math.random(), y: Math.random(), s, v: Math.random() * 0.02 + 0.005, b: s > 1.5 ? 2 : s > 0.9 ? 1 : 0 };
-  });
+  initStarfield();
 }
 addEventListener('resize', bgr);
 bgr();
 
-const BGC = ['rgba(255,60,75,.23)', 'rgba(255,60,75,.31)', 'rgba(255,60,75,.40)'];
-function bgd() {
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    lastBgTs = performance.now();
+  }
+});
+
+function bgd(ts) {
   const w = bg.width;
   const h = bg.height;
   if (!w || !h) return;
-  const sp = CUR_STATE === 'thinking' ? 5 : (CUR_STATE === 'listening' || CUR_STATE === 'speaking') ? 3 : 1;
-  const d = sp / 60;
+
   bx.clearRect(0, 0, w, h);
-  for (let b = 0; b < 3; b++) {
-    bx.fillStyle = BGC[b];
-    bx.beginPath();
-    for (let i = 0; i < PS.length; i++) {
-      const p = PS[i];
-      if (p.b !== b) continue;
-      p.y -= p.v * d;
-      if (p.y < 0) { p.y = 1; p.x = Math.random(); }
-      const px = p.x * w;
-      const py = p.y * h;
-      const pr = p.s * DPR;
-      bx.moveTo(px + pr, py);
-      bx.arc(px, py, pr, 0, 7);
+
+  if (document.visibilityState === 'hidden') {
+    lastBgTs = ts || performance.now();
+    return;
+  }
+
+  const curTs = ts || performance.now();
+  const dt = lastBgTs ? Math.min(0.08, (curTs - lastBgTs) / 1000) : 0.016;
+  lastBgTs = curTs;
+
+  const reduced = prefersReducedMotion();
+  const t = curTs / 1000;
+
+  // Gentle velocity modulation based on AI voice activity
+  const stateMult = CUR_STATE === 'thinking' ? 1.75 : (CUR_STATE === 'listening' || CUR_STATE === 'speaking') ? 1.3 : 1.0;
+  const step = reduced ? 0 : dt * stateMult;
+  const D = DPR;
+  const totalStars = stars.length;
+
+  // Render stars in 3 depth layers (distant -> mid -> near)
+  for (let layer = 0; layer < 3; layer++) {
+    for (let i = 0; i < totalStars; i++) {
+      const s = stars[i];
+      if (s.layer !== layer) continue;
+
+      if (!reduced) {
+        s.x += s.vx * step;
+        s.y += s.vy * step;
+        if (s.x < 0) s.x += 1;
+        else if (s.x > 1) s.x -= 1;
+        if (s.y < 0) s.y += 1;
+        else if (s.y > 1) s.y -= 1;
+      }
+
+      const px = s.x * w;
+      const py = s.y * h;
+      const rad = s.size * D;
+
+      // Realistic twinkle calculation
+      const twinkle = reduced ? 1 : (1 + s.twinkleDepth * Math.sin(t * s.twinkleSpeed + s.twinklePhase));
+      const alpha = Math.min(1, Math.max(0.09, s.baseAlpha * twinkle));
+
+      // Subtle soft glow halo on select near stars
+      if (s.hasGlow && alpha > 0.52 && !reduced) {
+        const glowRad = rad * 2.7;
+        const gg = bx.createRadialGradient(px, py, rad * 0.2, px, py, glowRad);
+        gg.addColorStop(0, 'rgba(' + s.color + ',' + (alpha * 0.42).toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(' + s.color + ',0)');
+        bx.fillStyle = gg;
+        bx.beginPath();
+        bx.arc(px, py, glowRad, 0, 7);
+        bx.fill();
+      }
+
+      bx.fillStyle = 'rgba(' + s.color + ',' + alpha.toFixed(3) + ')';
+      bx.beginPath();
+      bx.arc(px, py, rad, 0, 7);
+      bx.fill();
     }
-    bx.fill();
+  }
+
+  // Occasional elegant shooting star
+  if (!reduced) {
+    if (!nextMeteorTime) nextMeteorTime = curTs + (Math.random() * 5000 + 4000);
+    if (curTs >= nextMeteorTime && meteors.length === 0) {
+      spawnMeteor(curTs);
+      nextMeteorTime = curTs + (Math.random() * 6500 + 5500);
+    }
+
+    for (let m = meteors.length - 1; m >= 0; m--) {
+      const meteor = meteors[m];
+      meteor.age += dt;
+      if (meteor.age >= meteor.maxLife) {
+        meteors.splice(m, 1);
+        continue;
+      }
+
+      const dist = meteor.speed * dt;
+      meteor.x += meteor.dx * dist;
+      meteor.y += meteor.dy * dist;
+
+      const progress = meteor.age / meteor.maxLife;
+      const mAlpha = progress < 0.14 ? (progress / 0.14) : Math.pow(1 - progress, 1.45);
+      if (mAlpha <= 0.01) continue;
+
+      const tailX = meteor.x - meteor.dx * meteor.length;
+      const tailY = meteor.y - meteor.dy * meteor.length;
+
+      const grad = bx.createLinearGradient(tailX, tailY, meteor.x, meteor.y);
+      grad.addColorStop(0, 'rgba(' + meteor.color + ',0)');
+      grad.addColorStop(0.72, 'rgba(' + meteor.color + ',' + (mAlpha * 0.42).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(255,255,255,' + (mAlpha * 0.95).toFixed(3) + ')');
+
+      bx.save();
+      bx.lineCap = 'round';
+      bx.strokeStyle = grad;
+      bx.lineWidth = 1.5 * D;
+      bx.beginPath();
+      bx.moveTo(tailX, tailY);
+      bx.lineTo(meteor.x, meteor.y);
+      bx.stroke();
+
+      // Glowing head
+      bx.fillStyle = 'rgba(255,255,255,' + mAlpha.toFixed(3) + ')';
+      bx.beginPath();
+      bx.arc(meteor.x, meteor.y, 1.7 * D, 0, 7);
+      bx.fill();
+      bx.restore();
+    }
   }
 }
 
@@ -2922,7 +4533,7 @@ function frame(ts) {
     WEB_E += (Math.min(1, AMP) - WEB_E) * 0.06;
     WEB_P += (Math.min(1, Math.max(0, PITCH)) - WEB_P) * 0.06;
     draw(ts);
-    bgd();
+    bgd(ts);
     webD(ts);
     vizD(ts);
   } catch (e) {
@@ -2930,6 +4541,27 @@ function frame(ts) {
   }
   requestAnimationFrame(frame);
 }
+
+function updateDynamicGreeting() {
+  const el = $('greetingEl');
+  if (!el) return;
+  const hour = new Date().getHours();
+  let greeting = 'Good day, Commander';
+  if (hour >= 4 && hour < 12) {
+    greeting = 'Good morning, Commander';
+  } else if (hour >= 12 && hour < 17) {
+    greeting = 'Good afternoon, Commander';
+  } else if (hour >= 17 && hour < 22) {
+    greeting = 'Good evening, Commander';
+  } else {
+    greeting = 'Systems nominal, Commander';
+  }
+  if (el.textContent !== greeting) {
+    el.textContent = greeting;
+  }
+}
+updateDynamicGreeting();
+setInterval(updateDynamicGreeting, 60000);
 
 load();
 setState('idle');
