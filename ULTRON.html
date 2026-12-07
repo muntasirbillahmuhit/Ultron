@@ -114,13 +114,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 
 .brand{
   justify-self:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  pointer-events:none;
+  white-space:nowrap;
+  min-width:0;
+  max-width:100%;
+  text-align:center;
+}
+.brand-main{
   display:inline-flex;
   align-items:center;
   justify-content:center;
   gap:10px;
-  pointer-events:none;
-  white-space:nowrap;
-  min-width:0;
 }
 .brand-mark{
   width:26px;
@@ -131,6 +140,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .brand-word{
   font-weight:700;
   letter-spacing:.3em;
+  margin-right:-.3em;
   font-size:18px;
   line-height:1;
   background:linear-gradient(180deg,#ffffff 0%,#ffd8dc 58%,#ff4d5e 100%);
@@ -139,21 +149,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   color:transparent;
   text-shadow:0 0 18px rgba(255,42,61,.28);
 }
-.brand-group{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  min-width:0;
-  gap:1px;
-}
 .brand-greeting{
   font-size:11px;
   font-weight:500;
   letter-spacing:.08em;
+  padding-left:.08em;
   text-transform:uppercase;
   color:var(--mute);
   opacity:.88;
   line-height:1;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:center;
 }
 .icon-btn{
   width:42px;
@@ -706,6 +714,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   flex:none;
 }
 .chat-btn{
+  position:relative;
+  overflow:hidden;
   width:40px;
   height:40px;
   border-radius:12px;
@@ -719,7 +729,70 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   flex:none;
   transition:border-color .18s,color .18s,background .18s,box-shadow .18s,transform .14s;
 }
-.chat-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.chat-btn svg{position:relative;z-index:2;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.mic-viz{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  z-index:1;
+  transition:opacity .22s ease;
+}
+#chatMic.live-on .mic-viz,#chatMic.dictating .mic-viz{opacity:1}
+#chatMic.muted .mic-viz{opacity:0}
+.mic-viz-glow{
+  position:absolute;
+  inset:-2px;
+  border-radius:inherit;
+  background:radial-gradient(circle at 50% 55%,rgba(255,42,61,.44) 0%,rgba(255,42,61,.16) 52%,transparent 76%);
+  opacity:calc(.24 + var(--mic-lvl,0) * .72);
+  transform:scale(calc(.72 + var(--mic-lvl,0) * .42));
+  transition:opacity .08s linear,transform .08s linear;
+}
+.mic-viz-ring{
+  position:absolute;
+  inset:2px;
+  border-radius:10px;
+  border:1.25px solid rgba(255,75,92,.58);
+  opacity:0;
+  transform:scale(.82);
+}
+#chatMic.live-on .mic-viz-ring{animation:micRingPulse 1.9s cubic-bezier(.22,.61,.36,1) infinite}
+#chatMic.dictating .mic-viz-ring{border-color:rgba(74,222,128,.62);animation:micRingPulse 1.5s cubic-bezier(.22,.61,.36,1) infinite}
+@keyframes micRingPulse{
+  0%{opacity:calc(.42 + var(--mic-lvl,0) * .45);transform:scale(.76)}
+  70%{opacity:.08;transform:scale(1.04)}
+  100%{opacity:0;transform:scale(1.08)}
+}
+.mic-viz-bars{
+  position:absolute;
+  left:5px;
+  right:5px;
+  bottom:3px;
+  height:12px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:2px;
+  opacity:calc(.32 + var(--mic-lvl,0) * .56);
+  transition:opacity .12s ease;
+}
+.mic-viz-bars i{
+  flex:1;
+  height:100%;
+  border-radius:99px;
+  background:linear-gradient(180deg,rgba(255,140,152,.92),rgba(255,42,61,.42));
+  transform-origin:bottom center;
+  transform:scaleY(var(--b,.18));
+  will-change:transform;
+}
+#chatMic.dictating .mic-viz-glow{
+  background:radial-gradient(circle at 50% 55%,rgba(34,197,94,.42) 0%,rgba(34,197,94,.16) 52%,transparent 76%);
+}
+#chatMic.dictating .mic-viz-bars i{
+  background:linear-gradient(180deg,rgba(134,239,172,.92),rgba(34,197,94,.42));
+}
 .chat-btn:hover:not(:disabled){border-color:rgba(255,42,61,.65);background:rgba(255,42,61,.08);color:#ff6b78}
 .chat-btn:active:not(:disabled){transform:scale(.95)}
 .chat-btn:disabled{opacity:.38;cursor:not-allowed}
@@ -727,7 +800,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   background:rgba(255,42,61,.16);
   border-color:rgba(255,42,61,.62);
   color:#ff6b78;
-  box-shadow:0 0 14px rgba(255,42,61,.22);
+  box-shadow:0 0 calc(12px + var(--mic-lvl,0) * 14px) rgba(255,42,61,calc(.22 + var(--mic-lvl,0) * .36));
 }
 .chat-btn.dictating{
   background:rgba(34,197,94,.18);
@@ -809,9 +882,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   .topbar{grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
   .conn-status{margin-top:8px;margin-bottom:2px;font-size:11.5px;min-height:20px}
   .icon-btn{width:44px;height:44px}
-  .brand{gap:8px}
+  .brand{gap:3px}
+  .brand-main{gap:8px}
   .brand-mark{width:22px;height:22px}
-  .brand-word{font-size:15.5px;letter-spacing:.26em}
+  .brand-word{font-size:15.5px;letter-spacing:.26em;margin-right:-.26em}
+  .brand-greeting{font-size:9.5px;letter-spacing:.05em;padding-left:.05em}
   .sheet{
     position:fixed;
     left:12px;
@@ -839,6 +914,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
   .type-caret{display:none}
+  .mic-viz-ring{animation:none !important}
 }
 </style>
 </head>
@@ -853,29 +929,29 @@ button:focus-visible,select:focus-visible,input:focus-visible{
       </button>
     </div>
     <div class="brand" aria-label="ULTRON">
-      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="uCrestRim" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="48%" stop-color="#ff9ea8"/>
-            <stop offset="100%" stop-color="#ff2a3d"/>
-          </linearGradient>
-          <linearGradient id="uCrestFill" x1="16" y1="4" x2="16" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#1b090e"/>
-            <stop offset="100%" stop-color="#090507"/>
-          </linearGradient>
-        </defs>
-        <path d="M16 3.4L26.2 8.2L24.7 20.6L16 28.6L7.3 20.6L5.8 8.2L12.1 5.2L16 7.4L19.9 5.2Z" fill="url(#uCrestFill)" stroke="url(#uCrestRim)" stroke-width="1.65" stroke-linejoin="round"/>
-        <path d="M7.8 11L14.4 14.1L12.7 15.6L8.4 13.6Z" fill="#f7f7fa"/>
-        <path d="M24.2 11L17.6 14.1L19.3 15.6L23.6 13.6Z" fill="#f7f7fa"/>
-        <polygon points="9.1,14.6 13.9,16.4 12.6,17.8 9.6,16.3" fill="#ff2a3d"/>
-        <polygon points="22.9,14.6 18.1,16.4 19.4,17.8 22.4,16.3" fill="#ff2a3d"/>
-        <path d="M12.4 20.6V23.9M16 18.9V25.3M19.6 20.6V23.9" stroke="#ff6b78" stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-      <div class="brand-group">
+      <div class="brand-main">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="uCrestRim" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="48%" stop-color="#ff9ea8"/>
+              <stop offset="100%" stop-color="#ff2a3d"/>
+            </linearGradient>
+            <linearGradient id="uCrestFill" x1="16" y1="4" x2="16" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1b090e"/>
+              <stop offset="100%" stop-color="#090507"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 3.4L26.2 8.2L24.7 20.6L16 28.6L7.3 20.6L5.8 8.2L12.1 5.2L16 7.4L19.9 5.2Z" fill="url(#uCrestFill)" stroke="url(#uCrestRim)" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M7.8 11L14.4 14.1L12.7 15.6L8.4 13.6Z" fill="#f7f7fa"/>
+          <path d="M24.2 11L17.6 14.1L19.3 15.6L23.6 13.6Z" fill="#f7f7fa"/>
+          <polygon points="9.1,14.6 13.9,16.4 12.6,17.8 9.6,16.3" fill="#ff2a3d"/>
+          <polygon points="22.9,14.6 18.1,16.4 19.4,17.8 22.4,16.3" fill="#ff2a3d"/>
+          <path d="M12.4 20.6V23.9M16 18.9V25.3M19.6 20.6V23.9" stroke="#ff6b78" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
         <span class="brand-word">ULTRON</span>
-        <span class="brand-greeting" id="greetingEl">Good day, Commander</span>
       </div>
+      <span class="brand-greeting" id="greetingEl">Good day, Commander</span>
     </div>
     <div class="top-right"></div>
   </div>
@@ -1019,6 +1095,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 
   <form class="chatbar" id="chatForm" autocomplete="off">
     <button type="button" class="chat-btn" id="chatMic" aria-label="Start live voice" title="Start live voice" aria-pressed="false">
+      <span class="mic-viz" aria-hidden="true">
+        <span class="mic-viz-glow"></span>
+        <span class="mic-viz-ring"></span>
+        <span class="mic-viz-bars" id="micVizBars"><i></i><i></i><i></i><i></i></span>
+      </span>
       <svg id="chatMicIc" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
     </button>
     <span class="chat-sep" aria-hidden="true"></span>
@@ -1174,7 +1255,7 @@ function clearErrorNotice() {
 function classifyClientError(title, msg) {
   const lower = String(msg || '').toLowerCase();
   if (lower.includes('api_key') || lower.includes('api key')) {
-    return { title: 'API Key Issue', msg: msg + ' Open Settings > Secrets and check GEMINI_API_KEY.', retry: false };
+    return { title: 'API Key Issue', msg: msg + ' Check GEMINI_API_KEY in server.js.', retry: false };
   }
   if (lower.includes('quota') || lower.includes('429')) {
     return { title: 'Rate / Quota Limit', msg, retry: false };
@@ -1206,7 +1287,7 @@ async function checkBackendHealth() {
       setConnStatus('error', 'API Key Needed');
       showErrorNotice(
         'Gemini API Key Missing',
-        'GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets before starting Live Voice.',
+        'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in server.js before starting Live Voice.',
         false,
       );
     } else {
@@ -1588,6 +1669,11 @@ let chatDictationHadResult = false;
 function resizeChatInput() {
   const inputEl = $('chatInput');
   if (!inputEl) return;
+  if (!inputEl.value) {
+    if (inputEl.style.height) inputEl.style.height = '';
+    if (inputEl.style.overflowY !== 'hidden') inputEl.style.overflowY = 'hidden';
+    return;
+  }
   inputEl.style.height = 'auto';
   const next = Math.min(inputEl.scrollHeight, 124);
   inputEl.style.height = next + 'px';
@@ -2074,8 +2160,9 @@ async function initializeAudio() {
   if (ctx.state !== 'running') {
     audioSuspendedNotified = true;
     showErrorNotice('AudioContext Suspended', 'Tap the ULTRON core or Start button to unlock speaker playback on this device.', true);
-  } else {
+  } else if (audioSuspendedNotified) {
     audioSuspendedNotified = false;
+    clearErrorNotice();
   }
   if (activeSources.size === 0 && audioQueue.length === 0) {
     nextPlayTime = ctx.currentTime;
@@ -2150,6 +2237,10 @@ function playCue(kind) {
       if (outAn) gain.connect(outAn);
       else gain.connect(ctx.destination);
 
+      osc.onended = () => {
+        try { osc.disconnect(); } catch {}
+        try { gain.disconnect(); } catch {}
+      };
       osc.start(t0);
       osc.stop(tEnd + 0.02);
     };
@@ -2552,7 +2643,7 @@ function stopMic() {
   if (micMuteNode) { try { micMuteNode.disconnect(); } catch {} micMuteNode = null; }
   if (micSrc) { try { micSrc.disconnect(); } catch {} micSrc = null; }
   if (micGain) { try { micGain.disconnect(); } catch {} micGain = null; }
-  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+  if (micStream) { micStream.getTracks().forEach((t) => { t.onended = null; t.stop(); }); micStream = null; }
   micAn = null;
   $('mfill').style.width = '0%';
 }
@@ -3109,6 +3200,7 @@ function startChatDictation() {
   clearErrorNotice();
   stopWakeDetector();
   if (micTesting) stopMicTest();
+  if (!callActive && !micTesting && micReady) stopMic();
 
   const inputEl = $('chatInput');
   chatDictationBase = String(inputEl?.value || '').trim();
@@ -3654,7 +3746,68 @@ function updateStateBars(lvl) {
   }
 }
 
-function sampleLiveAudio() {
+let MIC_BTN_LVL = 0;
+let micBtnVizActive = false;
+const MIC_BTN_BARS = [0.18, 0.24, 0.24, 0.18];
+const MIC_BTN_BINS = [5, 13, 22, 33];
+
+function updateMicBtnViz(ts, micRms, thr, useVizBars) {
+  const micBtn = $('chatMic');
+  const barsEl = $('micVizBars');
+  if (!micBtn || !barsEl) return;
+
+  const isLiveMic = (callActive && !muted) || (!callActive && chatDictating);
+  if (!isLiveMic || document.visibilityState === 'hidden') {
+    if (micBtnVizActive) {
+      micBtnVizActive = false;
+      MIC_BTN_LVL = 0;
+      micBtn.style.setProperty('--mic-lvl', '0');
+      const kids = barsEl.children;
+      for (let i = 0; i < kids.length; i++) {
+        MIC_BTN_BARS[i] = 0.18;
+        kids[i].style.setProperty('--b', '0.18');
+      }
+    }
+    return;
+  }
+
+  micBtnVizActive = true;
+  const kids = barsEl.children;
+
+  if (prefersReducedMotion()) {
+    micBtn.style.setProperty('--mic-lvl', '0.28');
+    const staticBars = [0.32, 0.56, 0.44, 0.28];
+    for (let i = 0; i < kids.length; i++) {
+      kids[i].style.setProperty('--b', String(staticBars[i] || 0.35));
+    }
+    return;
+  }
+
+  const t = (ts || performance.now()) / 1000;
+  const breath = 0.08 + 0.07 * (0.5 + 0.5 * Math.sin(t * 3.1));
+  let targetLvl = breath;
+
+  if (callActive && !muted && micReady) {
+    const softFloor = thr * 0.45;
+    const speech = micRms > softFloor ? Math.min(1, (micRms - softFloor) * 11) : 0;
+    targetLvl = Math.min(1, Math.max(breath, speech));
+  } else {
+    targetLvl = 0.15 + 0.14 * (0.5 + 0.5 * Math.sin(t * 4.2));
+  }
+
+  MIC_BTN_LVL += (targetLvl - MIC_BTN_LVL) * (targetLvl > MIC_BTN_LVL ? 0.42 : 0.16);
+  micBtn.style.setProperty('--mic-lvl', MIC_BTN_LVL.toFixed(3));
+
+  for (let i = 0; i < kids.length; i++) {
+    const wave = 0.5 + 0.5 * Math.sin(t * (4.6 + i * 0.65) + i * 1.2);
+    const band = useVizBars ? VIZ_BARS[MIC_BTN_BINS[i]] : 0;
+    const targetBar = Math.min(1, Math.max(0.16, 0.18 + MIC_BTN_LVL * (0.34 + 0.48 * wave) + band * 0.42));
+    MIC_BTN_BARS[i] += (targetBar - MIC_BTN_BARS[i]) * (targetBar > MIC_BTN_BARS[i] ? 0.45 : 0.2);
+    kids[i].style.setProperty('--b', MIC_BTN_BARS[i].toFixed(3));
+  }
+}
+
+function sampleLiveAudio(ts) {
   const thr = +$('nt').value;
   const wakeActiveIdle = !callActive && !micTesting && wakeWordEnabled && wakeRunning;
 
@@ -3682,6 +3835,14 @@ function sampleLiveAudio() {
       VIZ_WAVE[i] += (wv - VIZ_WAVE[i]) * 0.45;
     }
     updateStateBars(VIZ_INT);
+
+    let micRms = 0;
+    if (callActive && !muted && micReady && micAn && micBuf) {
+      micAn.getFloatTimeDomainData(micBuf);
+      for (let i = 0; i < micBuf.length; i++) micRms += micBuf[i] * micBuf[i];
+      micRms = Math.sqrt(micRms / micBuf.length);
+    }
+    updateMicBtnViz(ts, micRms, thr, false);
     return;
   }
 
@@ -3744,6 +3905,7 @@ function sampleLiveAudio() {
       }
     }
     updateStateBars(VIZ_INT);
+    updateMicBtnViz(ts, rms, thr, true);
     return;
   }
 
@@ -3760,12 +3922,14 @@ function sampleLiveAudio() {
       VIZ_WAVE[i] += (targetW - VIZ_WAVE[i]) * 0.2;
     }
     updateStateBars(VIZ_INT);
+    updateMicBtnViz(ts, 0, thr, false);
     return;
   }
 
   VIZ_INT *= 0.88;
   for (let i = 0; i < VIZ_N; i++) VIZ_BARS[i] *= 0.86;
   for (let i = 0; i < VIZ_WN; i++) VIZ_WAVE[i] *= 0.84;
+  updateMicBtnViz(ts, 0, thr, false);
 }
 
 // ==========================================
@@ -4189,16 +4353,33 @@ function spawnMeteor(ts) {
 }
 
 function bgr() {
-  bg.width = innerWidth * DPR;
-  bg.height = innerHeight * DPR;
-  initStarfield();
+  const w = Math.max(1, Math.round(innerWidth * DPR));
+  const h = Math.max(1, Math.round(innerHeight * DPR));
+  if (bg.width !== w || bg.height !== h) {
+    bg.width = w;
+    bg.height = h;
+    initStarfield();
+  } else if (stars.length === 0) {
+    initStarfield();
+  }
 }
 addEventListener('resize', bgr);
 bgr();
 
+let rafId = 0;
+function scheduleFrame() {
+  if (!rafId && document.visibilityState !== 'hidden') {
+    rafId = requestAnimationFrame(frame);
+  }
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     lastBgTs = performance.now();
+    scheduleFrame();
+  } else if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
   }
 });
 
@@ -4250,15 +4431,11 @@ function bgd(ts) {
       const twinkle = reduced ? 1 : (1 + s.twinkleDepth * Math.sin(t * s.twinkleSpeed + s.twinklePhase));
       const alpha = Math.min(1, Math.max(0.09, s.baseAlpha * twinkle));
 
-      // Subtle soft glow halo on select near stars
+      // Subtle soft glow halo on select near stars (zero per-frame gradient allocations)
       if (s.hasGlow && alpha > 0.52 && !reduced) {
-        const glowRad = rad * 2.7;
-        const gg = bx.createRadialGradient(px, py, rad * 0.2, px, py, glowRad);
-        gg.addColorStop(0, 'rgba(' + s.color + ',' + (alpha * 0.42).toFixed(3) + ')');
-        gg.addColorStop(1, 'rgba(' + s.color + ',0)');
-        bx.fillStyle = gg;
+        bx.fillStyle = 'rgba(' + s.color + ',' + (alpha * 0.16).toFixed(3) + ')';
         bx.beginPath();
-        bx.arc(px, py, glowRad, 0, 7);
+        bx.arc(px, py, rad * 2.5, 0, 7);
         bx.fill();
       }
 
@@ -4398,8 +4575,12 @@ function webD(ts) {
 const viz = $('viz');
 const vx = viz.getContext('2d');
 function vizr() {
-  viz.width = innerWidth * DPR;
-  viz.height = innerHeight * DPR;
+  const w = Math.max(1, Math.round(innerWidth * DPR));
+  const h = Math.max(1, Math.round(innerHeight * DPR));
+  if (viz.width !== w || viz.height !== h) {
+    viz.width = w;
+    viz.height = h;
+  }
 }
 addEventListener('resize', vizr);
 vizr();
@@ -4526,10 +4707,12 @@ function vizD(ts) {
 }
 
 function frame(ts) {
+  rafId = 0;
+  if (document.visibilityState === 'hidden') return;
   AMP *= 0.92;
   PITCH += (0.4 - PITCH) * 0.04;
   try {
-    sampleLiveAudio();
+    sampleLiveAudio(ts);
     WEB_E += (Math.min(1, AMP) - WEB_E) * 0.06;
     WEB_P += (Math.min(1, Math.max(0, PITCH)) - WEB_P) * 0.06;
     draw(ts);
@@ -4539,7 +4722,7 @@ function frame(ts) {
   } catch (e) {
     showErrorNotice('Render Error', e.message, false);
   }
-  requestAnimationFrame(frame);
+  scheduleFrame();
 }
 
 function updateDynamicGreeting() {
@@ -4566,7 +4749,7 @@ setInterval(updateDynamicGreeting, 60000);
 load();
 setState('idle');
 updateControls();
-requestAnimationFrame(frame);
+scheduleFrame();
 </script>
 </body>
 </html>

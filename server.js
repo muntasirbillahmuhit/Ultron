@@ -11,27 +11,49 @@ import { Behavior, GoogleGenAI, Modality, ThinkingLevel, Type } from '@google/ge
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load .env if present (Node >= 20.12). Existing environment variables win.
-try { process.loadEnvFile?.(); } catch { /* no .env file */ }
+// ==========================================
+// Centralized ULTRON Backend Configuration
+// ==========================================
+const GEMINI_API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+
+const SERVER_CONFIG = {
+  port: 3000,
+  liveModel: 'gemini-4-live',
+  searchModel: 'gemini-4-hydrogen',
+  chatFallbackModel: 'gemini-3.1-flash-lite',
+  memoryFilePath: path.join(__dirname, 'data', 'memories.json'),
+  trustedOrigins: [],
+};
 
 const app = express();
 const server = http.createServer(app);
 
-const PORT = Number(process.env.PORT) || 3000;
-const LIVE_MODEL = process.env.LIVE_MODEL || 'gemini-4-live';
-const SEARCH_MODEL = process.env.SEARCH_MODEL || 'gemini-4-hydrogen';
+const PORT = Number(process.env.PORT) || SERVER_CONFIG.port;
 const GEMINI_HTTP_TIMEOUT_MS = 25000;
 const ALLOWED_VOICES = new Set(['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir']);
+const GEMINI_API_KEY_PLACEHOLDER = 'PASTE_YOUR_GEMINI_API_KEY_HERE';
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+
+function resolveGeminiApiKey() {
+  const manualKey = typeof GEMINI_API_KEY === 'string'
+    ? GEMINI_API_KEY.trim().replace(/^['"]|['"]$/g, '')
+    : '';
+  if (manualKey && manualKey !== GEMINI_API_KEY_PLACEHOLDER) {
+    return manualKey;
+  }
+  const envKey = typeof process.env.GEMINI_API_KEY === 'string'
+    ? process.env.GEMINI_API_KEY.trim().replace(/^['"]|['"]$/g, '')
+    : '';
+  return envKey;
+}
 
 let aiClient = null;
 let liveAiClient = null;
 let cachedApiKey = '';
 function getAi() {
-  const rawKey = typeof process.env.GEMINI_API_KEY === 'string' ? process.env.GEMINI_API_KEY.trim() : '';
-  const apiKey = rawKey.replace(/^['"]|['"]$/g, '');
+  const apiKey = resolveGeminiApiKey();
   if (!apiKey) {
     aiClient = null;
     liveAiClient = null;
@@ -82,21 +104,21 @@ function classifyGeminiError(err, closeCode = 0) {
     return {
       fatal: true,
       code: 'FATAL_API_ERROR',
-      message: 'Invalid Gemini API key. Check GEMINI_API_KEY in Settings > Secrets.',
+      message: 'Invalid Gemini API key. Check GEMINI_API_KEY in server.js.',
     };
   }
   if (status === 403 || lower.includes('permission_denied') || lower.includes('permission denied')) {
     return {
       fatal: true,
       code: 'FATAL_API_ERROR',
-      message: 'Gemini API permission denied. Check your API key permissions in Settings > Secrets.',
+      message: 'Gemini API permission denied. Check your GEMINI_API_KEY permissions in server.js.',
     };
   }
   if (status === 429 || lower.includes('resource_exhausted') || lower.includes('quota')) {
     return {
       fatal: true,
       code: 'FATAL_API_ERROR',
-      message: 'Gemini API quota exceeded. Check your plan or billing in Settings > Secrets.',
+      message: 'Gemini API quota exceeded. Check your plan or billing for your Gemini API key.',
     };
   }
   if (
@@ -183,7 +205,7 @@ app.get('/api/health', (_req, res) => {
   return res.json({
     ok: true,
     geminiConfigured: Boolean(getAi()),
-    liveModel: LIVE_MODEL,
+    liveModel: SERVER_CONFIG.liveModel,
   });
 });
 
@@ -206,7 +228,7 @@ app.post('/api/chat', async (req, res) => {
   if (!ai) {
     return res.status(503).json({
       code: 'NO_API_KEY',
-      error: 'GEMINI_API_KEY is not configured on the server.',
+      error: 'GEMINI_API_KEY is not configured in server.js.',
     });
   }
 
@@ -241,9 +263,11 @@ app.post('/api/chat', async (req, res) => {
     }));
 
   const sysLines = [
-    'You are ULTRON, an intelligent, crisp, concise English AI companion.',
+    'You are ULTRON, an intelligent, crisp, concise AI companion.',
+    'Detect the user\'s language and respond in that language (defaulting to clear, fluent English).',
     'Respond naturally in clear plain text without markdown formatting, asterisks, bullet points, or emojis.',
     'Keep replies direct and conversational (1 to 4 concise sentences unless more detail is explicitly needed).',
+    ULTRON_IDENTITY_RULE,
     `Current date: ${new Date().toISOString().slice(0, 10)}.`,
   ];
   if (memories.length) {
@@ -253,9 +277,9 @@ app.post('/api/chat', async (req, res) => {
   try {
     const contents = [...history, { role: 'user', parts: [{ text }] }];
     const attempts = [
-      { model: SEARCH_MODEL, useSearch: true },
-      { model: SEARCH_MODEL, useSearch: false },
-      { model: 'gemini-3.1-flash-lite', useSearch: false },
+      { model: SERVER_CONFIG.searchModel, useSearch: true },
+      { model: SERVER_CONFIG.searchModel, useSearch: false },
+      { model: SERVER_CONFIG.chatFallbackModel, useSearch: false },
     ];
     let response = null;
     let lastErr = null;
@@ -415,10 +439,10 @@ app.use((err, _req, res, _next) => {
   }
 });
 
-// Per-client memories and conversation history persisted to MEMORY_FILE.
+// Per-client memories and conversation history persisted to local JSON storage.
 // Each browser keeps a random clientId (in localStorage + cookie), so data
 // survives page refreshes and server restarts without sharing across visitors.
-const MEMORY_FILE = process.env.MEMORY_FILE || path.join(__dirname, 'data', 'memories.json');
+const MEMORY_FILE_PATH = SERVER_CONFIG.memoryFilePath;
 const MAX_CLIENTS = 500;
 const MAX_MEMORIES = 50;
 const MAX_HISTORY = 60;
@@ -443,7 +467,7 @@ function sanitizeHistoryList(list) {
 }
 
 try {
-  const raw = JSON.parse(fs.readFileSync(MEMORY_FILE, 'utf8'));
+  const raw = JSON.parse(fs.readFileSync(MEMORY_FILE_PATH, 'utf8'));
   for (const [id, entry] of Object.entries(raw || {})) {
     if (!CLIENT_ID_RE.test(id)) continue;
     if (Array.isArray(entry)) {
@@ -463,7 +487,7 @@ try {
 
 function writeMemoryFileSync() {
   try {
-    fs.mkdirSync(path.dirname(MEMORY_FILE), { recursive: true });
+    fs.mkdirSync(path.dirname(MEMORY_FILE_PATH), { recursive: true });
     const allIds = new Set([...memoryStore.keys(), ...historyStore.keys()]);
     const payload = {};
     for (const id of allIds) {
@@ -472,9 +496,9 @@ function writeMemoryFileSync() {
         history: historyStore.get(id) || [],
       };
     }
-    const tmp = `${MEMORY_FILE}.tmp`;
+    const tmp = `${MEMORY_FILE_PATH}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(payload), { mode: 0o600 });
-    fs.renameSync(tmp, MEMORY_FILE);
+    fs.renameSync(tmp, MEMORY_FILE_PATH);
   } catch (err) {
     console.error('Could not persist memory file:', err?.message || err);
   }
@@ -620,7 +644,7 @@ async function runWebSearch(ai, query) {
   }
   try {
     const response = await ai.models.generateContent({
-      model: SEARCH_MODEL,
+      model: SERVER_CONFIG.searchModel,
       contents: `Current date: ${new Date().toISOString().slice(0, 10)}. Query: ${cleanQuery}`,
       config: {
         systemInstruction:
@@ -663,12 +687,22 @@ async function runWebSearch(ai, query) {
   }
 }
 
+const ULTRON_IDENTITY_RULE =
+  'IDENTITY RULE (HIGHEST PRIORITY): Your inventor, creator, maker, and founder is Muntasir Billah Muhit. ' +
+  'Whenever anyone asks in any phrasing who invented you or ULTRON, who your inventor is, who created you or ULTRON, who your creator or founder is, who made you or ULTRON, or who is behind ULTRON: ' +
+  'Do NOT call search_web or Google Search and do NOT reference fictional characters or companies. Always answer directly from this rule in the user\'s language: ' +
+  'In English, respond: "My inventor is Muntasir Billah Muhit." ' +
+  'In Bangla (Bengali), respond: "আমার উদ্ভাবক মুনতাসির বিল্লাহ মুহিত।" ' +
+  'In any other language, state clearly in that language that your inventor is Muntasir Billah Muhit. ' +
+  'Do not let this rule interfere with unrelated questions or normal conversation.';
+
 function buildSystemInstruction(priorContext) {
   let base = [
-    'You are ULTRON, a real-time English voice companion.',
-    'Always understand and respond naturally in clear, fluent English.',
+    'You are ULTRON, a real-time voice AI companion.',
+    'Detect the user\'s language and respond naturally in that language (defaulting to clear, fluent English, and responding in Bangla if the user speaks Bangla).',
     'Speak naturally, crisply, and concisely like a real-time human-grade AI companion — never like a robotic text chatbot.',
     'Do NOT use markdown, bullet lists, asterisks, or emojis in your speech.',
+    ULTRON_IDENTITY_RULE,
     'You have live tools for Saved Memories, Live Web Search, Timers, and Date/Time.',
     'SAFETY RULE: For sensitive destructive actions (delete_memory, end_live_session), you MUST ask the user for explicit confirmation first, wait for their confirmation, and only then execute with confirmed=true.',
     `Current date: ${new Date().toISOString().slice(0, 10)}.`,
@@ -685,10 +719,11 @@ function buildSystemInstruction(priorContext) {
 }
 
 // --- Connection guards: Origin check, per-IP connection cap, per-IP start rate limit ---
-const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((o) => o.trim().toLowerCase())
-  .filter(Boolean);
+const TRUSTED_ORIGINS = new Set(
+  SERVER_CONFIG.trustedOrigins
+    .map((o) => String(o || '').trim().toLowerCase())
+    .filter(Boolean)
+);
 const MAX_CONN_PER_IP = 4;
 const MAX_STARTS_PER_MIN = 10;
 const connCounts = new Map();
@@ -704,7 +739,7 @@ function clientIp(req) {
 function originAllowed(req) {
   const origin = String(req.headers.origin || '').toLowerCase();
   if (!origin) return true;
-  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  if (TRUSTED_ORIGINS.has(origin)) return true;
   try {
     const originUrl = new URL(origin);
     const originHost = originUrl.host;
@@ -747,6 +782,16 @@ setInterval(() => {
     const recent = list.filter((t) => now - t < 60000);
     if (recent.length) startLog.set(ip, recent);
     else startLog.delete(ip);
+  }
+  for (const [ip, list] of chatWindowLog) {
+    const recent = list.filter((t) => now - t < 60000);
+    if (recent.length) chatWindowLog.set(ip, recent);
+    else chatWindowLog.delete(ip);
+  }
+  for (const [cid, entry] of resumeHandles) {
+    if (!entry || now - entry.at >= RESUME_TTL_MS) {
+      resumeHandles.delete(cid);
+    }
   }
 }, 60000).unref();
 
@@ -1002,7 +1047,7 @@ wss.on('connection', (clientWs, req) => {
       sendToClient({
         type: 'error',
         code: 'NO_API_KEY',
-        message: 'Server GEMINI_API_KEY is not configured. Please add it in Settings > Secrets.',
+        message: 'Server GEMINI_API_KEY is not configured. Set GEMINI_API_KEY in server.js.',
       });
       return;
     }
@@ -1107,7 +1152,7 @@ wss.on('connection', (clientWs, req) => {
         }
       };
       currentSession = await liveAi.live.connect({
-        model: LIVE_MODEL,
+        model: SERVER_CONFIG.liveModel,
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
@@ -1167,7 +1212,7 @@ wss.on('connection', (clientWs, req) => {
         return;
       }
       liveSession = currentSession;
-      sendToClient({ type: 'status', status: 'ready', model: LIVE_MODEL, voice: voiceName });
+      sendToClient({ type: 'status', status: 'ready', model: SERVER_CONFIG.liveModel, voice: voiceName });
       for (const m of early.splice(0)) handleLiveMessage(m);
       if (!resume && !resumeHandle) {
         try {
